@@ -526,8 +526,8 @@ tasks:
     blocked_by:
       - "T05"
     human_gate: null
-    done: false
-    status: "started"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -544,9 +544,9 @@ tasks:
       - "`npm run build` passes."
     lifecycle:
       started_at: "2026-06-14T12:50:05Z"
-      verified_at: null
-      committed_at: null
-      worker_id: null
+      verified_at: "2026-06-14T12:58:47Z"
+      committed_at: "2026-06-14T12:58:52Z"
+      worker_id: "019ec62f-2710-7ca0-bdce-adcd596b9007"
       execution_plane: "native_subagent"
       commit: null
   - id: "T16"
