@@ -206,8 +206,8 @@ tasks:
     blocked_by:
       - "T03"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -224,11 +224,11 @@ tasks:
       - "`npm run test -- --run` passes."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T12:50:05Z"
+      verified_at: "2026-06-14T12:57:08Z"
+      committed_at: "2026-06-14T12:57:14Z"
+      worker_id: "019ec62f-2606-7173-9a63-b19a48d36ec4"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T05"
     name: "Add new document factory"
@@ -323,7 +323,7 @@ tasks:
       - "T07"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -339,11 +339,11 @@ tasks:
       - "Pointer callbacks receive document pixel coordinates."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:50:05Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T09"
     name: "Add pixel patch commands"
@@ -351,7 +351,7 @@ tasks:
       - "T03"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -368,11 +368,11 @@ tasks:
       - "Duplicate pixel edits in one patch are normalized."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:50:05Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T10"
     name: "Wire pencil and eraser tools"
@@ -527,7 +527,7 @@ tasks:
       - "T05"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -543,11 +543,11 @@ tasks:
       - "No backend or network dependency is introduced."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:50:05Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T16"
     name: "Wire export control"
@@ -584,7 +584,7 @@ tasks:
       - "T05"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -601,11 +601,11 @@ tasks:
       - "Pixel buffer content is preserved."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:50:05Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T18"
     name: "Wire PNG import control"
