@@ -138,6 +138,25 @@ function App() {
     updateEditorState((current) => ({ ...current, showSelection: !current.showSelection }));
   }
 
+  function handleCurrentColorChange(event: ChangeEvent<HTMLInputElement>): void {
+    const nextColor = hexToRgb(event.currentTarget.value);
+
+    updateEditorState((current) => {
+      if (
+        current.currentColor.red === nextColor.red &&
+        current.currentColor.green === nextColor.green &&
+        current.currentColor.blue === nextColor.blue
+      ) {
+        return current;
+      }
+
+      return {
+        ...current,
+        currentColor: nextColor,
+      };
+    });
+  }
+
   function handleAddLayer(): void {
     updateEditorState((current) => {
       const transition = execute(
@@ -646,6 +665,16 @@ function App() {
           <header className="panel-heading">
             <span><Pipette size={17} /> Colors</span>
           </header>
+          <label className="current-color-control">
+            <span>Current</span>
+            <input
+              aria-label="Current color"
+              type="color"
+              value={currentColorHex}
+              onChange={handleCurrentColorChange}
+            />
+            <strong>{currentColorHex}</strong>
+          </label>
           <div className="swatch-grid">
             {usedColors.map((color) => (
               <button
@@ -798,6 +827,16 @@ function createPixelToolStrokeUpdates(stroke: ActivePixelToolStroke): PixelPatch
     y: coordinate.y,
     rgba: stroke.rgba,
   }));
+}
+
+function hexToRgb(hex: string): EditorState["currentColor"] {
+  const normalizedHex = hex.trim().replace(/^#/, "");
+
+  return {
+    red: Number.parseInt(normalizedHex.slice(0, 2), 16),
+    green: Number.parseInt(normalizedHex.slice(2, 4), 16),
+    blue: Number.parseInt(normalizedHex.slice(4, 6), 16),
+  };
 }
 
 function createExportFileName(documentName: string): string {

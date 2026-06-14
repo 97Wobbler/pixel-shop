@@ -414,8 +414,8 @@ tasks:
     blocked_by:
       - "T11"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "fix"
     estimated_size: "S"
     output:
@@ -431,11 +431,11 @@ tasks:
       - "Pencil and bucket use the changed color."
       - "The color display matches the selected value."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T23:28:11Z"
+      verified_at: "2026-06-14T23:31:04Z"
+      committed_at: "2026-06-14T23:31:06Z"
+      worker_id: "019ec876-c970-7041-8504-db5a24942e07"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T13"
     name: "Wire swatches and pending tool state"

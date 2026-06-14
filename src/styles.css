@@ -325,6 +325,40 @@ button {
   background: #183d3a;
 }
 
+.current-color-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #3f3f3a;
+  color: #ddd8ca;
+  font-size: 13px;
+}
+
+.current-color-control span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.current-color-control input {
+  width: 38px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #686456;
+  background: transparent;
+  cursor: pointer;
+}
+
+.current-color-control strong {
+  color: #8ff1df;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
