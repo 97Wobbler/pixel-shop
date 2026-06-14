@@ -58,11 +58,12 @@ This is the live roadmap and active work queue.
 | Scaffold the browser app. | Done: root Vite app with fixed editor shell. |
 | Implement the document model and canvas renderer. | Done: document factory, TypeScript model, active-layer rendering, layer compositing, grid, and selection preview exist. |
 | Implement PNG import and PNG/WebP export. | Done |
-| Wire canvas pointer callbacks and hard pencil, eraser, eyedropper, and paint bucket tools. | Done: tool state is wired through editor state and command history. |
-| Wire zoom and grid toggle controls. | Done: fixed zoom levels and grid visibility are controlled from the top bar. |
-| Implement pan and checkerboard transparency display. | Pending |
+| Wire canvas pointer callbacks and hard pencil, eraser, eyedropper, and paint bucket tools. | Done: pointer lifecycle supports drag strokes; pencil, eraser, eyedropper, and bucket are wired through editor state and command history where they mutate document pixels. |
+| Wire zoom and grid toggle controls. | Done: fixed zoom levels, wheel zoom over the stage, and grid visibility are controlled from editor state. |
+| Implement checkerboard transparency display. | Done: transparent document pixels show a UI-only checkerboard inside the canvas; export output remains document-only. |
+| Implement pan. | Pending |
 | Implement command history core for tool operations. | Done: command history boundary and editor state wiring exist for mutating tools. |
 | Expand history panel behavior beyond the basic command list. | Pending |
 | Implement rectangle and magic-wand selections. | Pending |
-| Implement layer stack basics. | Pending |
+| Implement layer stack basics. | Partially done: add, active-layer selection, delete active layer, and show/hide are wired. Rename, reorder, opacity editing, merge, flatten, groups, masks, and blend-mode editing remain pending. |
 | Draft the project-file manifest format before implementing save/load. | Pending |

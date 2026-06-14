@@ -580,8 +580,8 @@ tasks:
     blocked_by:
       - "T17"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -597,9 +597,9 @@ tasks:
       - "Validation notes are current."
       - "Known visual verification gaps are explicit if applicable."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
+      started_at: "2026-06-14T23:41:25Z"
+      verified_at: "2026-06-14T23:42:01Z"
+      committed_at: "2026-06-14T23:42:06Z"
       worker_id: null
-      execution_plane: null
+      execution_plane: "manual"
       commit: null
