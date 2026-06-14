@@ -3,6 +3,10 @@ import type { PixelDocument } from "../editor/document";
 import { clientToDocumentPixel, type DocumentPixel } from "../editor/coordinates";
 import { renderDocumentPixels } from "../editor/render";
 
+const CHECKERBOARD_DOCUMENT_CELL_SIZE = 2;
+const CHECKERBOARD_LIGHT = "#d2d0c8";
+const CHECKERBOARD_DARK = "#9f9d96";
+
 type PixelCanvasPointerCallback = (
   pixel: DocumentPixel,
   event: PointerEvent<HTMLCanvasElement>,
@@ -163,6 +167,7 @@ export function PixelCanvas({
     canvas.height = document.height * zoom;
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
+    drawCheckerboard(context, document.width, document.height, zoom);
     context.drawImage(pixelCanvas, 0, 0, canvas.width, canvas.height);
 
     if (showSelection && document.selection?.type === "rect") {
@@ -187,6 +192,35 @@ export function PixelCanvas({
       role="img"
     />
   );
+}
+
+function drawCheckerboard(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  zoom: number,
+): void {
+  const cellSize = CHECKERBOARD_DOCUMENT_CELL_SIZE * zoom;
+  const canvasWidth = width * zoom;
+  const canvasHeight = height * zoom;
+
+  context.save();
+  context.fillStyle = CHECKERBOARD_LIGHT;
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
+  context.fillStyle = CHECKERBOARD_DARK;
+
+  for (let y = 0; y < height; y += CHECKERBOARD_DOCUMENT_CELL_SIZE) {
+    for (let x = 0; x < width; x += CHECKERBOARD_DOCUMENT_CELL_SIZE) {
+      const cellX = x / CHECKERBOARD_DOCUMENT_CELL_SIZE;
+      const cellY = y / CHECKERBOARD_DOCUMENT_CELL_SIZE;
+
+      if ((cellX + cellY) % 2 === 0) {
+        context.fillRect(x * zoom, y * zoom, cellSize, cellSize);
+      }
+    }
+  }
+
+  context.restore();
 }
 
 function drawGrid(
