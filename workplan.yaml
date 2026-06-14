@@ -526,8 +526,8 @@ tasks:
     blocked_by:
       - "T15"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -542,11 +542,11 @@ tasks:
       - "Deferred selection and move work remains explicit."
       - "The note does not override live docs."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
+      started_at: "2026-06-14T23:39:41Z"
+      verified_at: "2026-06-14T23:39:52Z"
+      committed_at: "2026-06-14T23:39:56Z"
       worker_id: null
-      execution_plane: null
+      execution_plane: "manual"
       commit: null
   - id: "T17"
     name: "Update architecture after fixes"
