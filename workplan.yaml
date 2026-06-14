@@ -110,7 +110,7 @@ tasks:
     blocked_by: []
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -126,18 +126,18 @@ tasks:
       - "Duplicate inputs do not duplicate output pixels."
       - "Focused stroke tests pass."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T22:58:58Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T02"
     name: "Add canvas pointer lifecycle callbacks"
     blocked_by: []
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -152,11 +152,11 @@ tasks:
       - "Pointer callbacks still use `clientToDocumentPixel`."
       - "There is a cancel path for interrupted strokes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T22:58:58Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T03"
     name: "Wire pencil drag strokes"
@@ -217,8 +217,8 @@ tasks:
     name: "Add zoom step helper"
     blocked_by: []
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -234,11 +234,11 @@ tasks:
       - "Zoom helper clamps to supported levels."
       - "Focused zoom tests pass."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T22:58:58Z"
+      verified_at: "2026-06-14T23:02:10Z"
+      committed_at: "2026-06-14T23:02:14Z"
+      worker_id: "019ec85b-f1c7-76a2-abd3-2eb3e6270a84"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T06"
     name: "Wire wheel zoom event"
@@ -274,7 +274,7 @@ tasks:
     blocked_by: []
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -290,11 +290,11 @@ tasks:
       - "The added layer becomes active."
       - "Undo and redo restore layer creation."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T22:58:58Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T08"
     name: "Add layer deletion command"
