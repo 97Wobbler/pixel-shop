@@ -32,29 +32,21 @@ project direction.
 6. Record irreversible or important decisions in `docs/decisions.md`.
 7. Leave uncommitted possibilities in `docs/ideas.md`.
 
-## Product Implementation Order
+## Planning References
 
-The current planned build order is:
-
-1. Canvas, files, and basic tools: new document, PNG import, PNG/WebP export,
-   hard pencil, eraser, eyedropper, mixing eyedropper shell, and paint bucket.
-2. History: undo/redo, operation-level command grouping, and history panel.
-3. Selection tools: rectangle selection, magic wand, move, copy, paste, invert,
-   expand, and contract.
-4. Layers: add/delete/rename/reorder/show/hide, opacity, merge, flatten, groups,
-   blend modes, clipping masks, and layer masks.
-5. Project files and palette tools: save/load full editing state, show used
-   colors, replace colors, and support 50%/10% mixing eyedropper workflows.
-6. Color adjustment: hue/saturation, brightness/contrast, and posterize with
-   preview-before-apply.
-7. Indexed color and dithering: color-count limits, indexed output, and
-   dithering previews.
+- Keep roadmap and release status in `docs/plan.md`.
+- Keep short-lived implementation queue and validation gaps in `docs/todo.md`.
+- Do not duplicate current roadmap status in this workflow file.
 
 ## App Validation
 
+- Run `npm run test -- --run` before closing implementation work.
 - Run `npm run build` before closing implementation work.
-- Use the local dev server with `npm run dev -- --host 127.0.0.1` for manual
-  UI checks.
+- For manual UI checks, start the local dev server with
+  `npm run dev -- --host 127.0.0.1`.
+- Run browser visual checks when a browser instance is available.
+- If no browser instance is available, record the gap in `docs/todo.md` or
+  session closeout notes instead of treating it as a blocker.
 
 ## Feature Design Checks
 

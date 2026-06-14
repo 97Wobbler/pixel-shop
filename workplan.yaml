@@ -779,8 +779,8 @@ tasks:
     blocked_by:
       - "T23"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -795,9 +795,9 @@ tasks:
       - "Workflow validation commands are current."
       - "Docs avoid duplicating roadmap status."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:33:09Z"
+      verified_at: "2026-06-14T13:34:27Z"
+      committed_at: "2026-06-14T13:34:30Z"
+      worker_id: "019ec655-fff6-7fa3-9fa1-2ff11cb8f364"
+      execution_plane: "native_subagent"
       commit: null
