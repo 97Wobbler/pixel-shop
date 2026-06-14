@@ -8,6 +8,22 @@ the intended direction for implementation.
 ```text
 .
 ├── AGENTS.md
+├── index.html
+├── package.json
+├── package-lock.json
+├── src/
+│   ├── App.tsx
+│   ├── components/
+│   │   └── PixelCanvas.tsx
+│   ├── editor/
+│   │   ├── document.ts
+│   │   ├── render.ts
+│   │   └── sampleDocument.ts
+│   ├── main.tsx
+│   ├── styles.css
+│   └── vite-env.d.ts
+├── tsconfig.json
+├── vite.config.ts
 └── docs/
     ├── architecture.md
     ├── decisions.md
@@ -23,10 +39,29 @@ the intended direction for implementation.
 ## Intended Runtime Shape
 
 - Browser-first local app for the initial implementation.
+- Current scaffold is a root Vite + React + TypeScript app.
 - Keep the core editor compatible with future desktop packaging, likely through
   a web-to-desktop wrapper such as Tauri.
 - Desktop target order is macOS first, then Windows.
 - Core editing must not require a backend service.
+
+## Current Implementation
+
+- React owns the fixed editor shell: left tool rail, top options, central
+  canvas stage, and right panels.
+- `src/editor/document.ts` defines the initial TypeScript document model:
+  document metadata, RGBA pixel layers, groups, blend modes, rectangular
+  selection state, tool IDs, and used-color extraction.
+- `src/editor/render.ts` composites visible pixel layers into a flat
+  `Uint8ClampedArray` using normal, multiply, screen, and overlay blend modes.
+- `src/components/PixelCanvas.tsx` converts rendered pixels into Canvas 2D
+  `ImageData`, scales with image smoothing disabled, and overlays selection and
+  grid previews.
+- `src/editor/sampleDocument.ts` provides a deterministic 32x32 sample document
+  until new/open document flows exist.
+- Tool buttons, layer buttons, export, undo, and redo are currently UI shell
+  controls only; mutating behavior must be added through the command-history
+  boundary.
 
 ## Major Components
 

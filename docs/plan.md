@@ -54,9 +54,9 @@ This is the live roadmap and active work queue.
 
 | Work item | Status |
 |---|---|
-| Choose the initial web stack and rendering approach. | Pending |
-| Scaffold the browser app. | Pending |
-| Implement the document model and canvas renderer. | Pending |
+| Choose the initial web stack and rendering approach. | Done: Vite + React + TypeScript, Canvas 2D + `ImageData`. |
+| Scaffold the browser app. | Done: root Vite app with fixed editor shell. |
+| Implement the document model and canvas renderer. | Started: initial TypeScript model, sample document, layer compositing, grid, and selection preview exist. |
 | Implement PNG import and PNG/WebP export. | Pending |
 | Implement hard pencil, eraser, eyedropper, paint bucket, zoom, pan, grid toggle, and checkerboard. | Pending |
 | Implement command history for tool operations. | Pending |

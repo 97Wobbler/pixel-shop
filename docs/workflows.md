@@ -50,6 +50,12 @@ The current planned build order is:
 7. Indexed color and dithering: color-count limits, indexed output, and
    dithering previews.
 
+## App Validation
+
+- Run `npm run build` before closing implementation work.
+- Use the local dev server with `npm run dev -- --host 127.0.0.1` for manual
+  UI checks.
+
 ## Feature Design Checks
 
 Before adding an editor feature, check:
