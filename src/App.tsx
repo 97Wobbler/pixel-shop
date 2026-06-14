@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Download,
   Eraser,
@@ -19,8 +19,14 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { PixelCanvas } from "./components/PixelCanvas";
-import { collectUsedColors, ToolId } from "./editor/document";
-import { createSampleDocument } from "./editor/sampleDocument";
+import {
+  collectUsedColors,
+  createBlankDocument,
+  rgbToHex,
+  type ToolId,
+} from "./editor/document";
+import { canRedo, canUndo, redo, undo } from "./editor/history";
+import { createInitialEditorState, type EditorState } from "./editor/state";
 
 const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
   { id: "pencil", label: "Pencil", icon: Pencil },
@@ -33,13 +39,81 @@ const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
 
 const zoomLevels = [8, 12, 16, 20];
 
+function createStartupEditorState(): EditorState {
+  return createInitialEditorState({
+    document: createBlankDocument({
+      name: "Untitled 32x32",
+      width: 32,
+      height: 32,
+    }),
+  });
+}
+
 function App() {
-  const [activeTool, setActiveTool] = useState<ToolId>("pencil");
-  const [zoom, setZoom] = useState(16);
-  const [showGrid, setShowGrid] = useState(true);
-  const [showSelection, setShowSelection] = useState(true);
-  const document = useMemo(() => createSampleDocument(), []);
-  const usedColors = useMemo(() => collectUsedColors(document), [document]);
+  const [editorState, setEditorState] = useState<EditorState>(createStartupEditorState);
+  const {
+    activeTool,
+    currentColor,
+    document,
+    history,
+    showGrid,
+    showSelection,
+    zoom,
+  } = editorState;
+  const usedColors = collectUsedColors(document);
+  const currentColorHex = rgbToHex(currentColor.red, currentColor.green, currentColor.blue);
+  const hasUndo = canUndo(history);
+  const hasRedo = canRedo(history);
+
+  function setActiveTool(activeTool: ToolId): void {
+    setEditorState((current) =>
+      current.activeTool === activeTool ? current : { ...current, activeTool },
+    );
+  }
+
+  function setZoom(zoom: number): void {
+    setEditorState((current) => (current.zoom === zoom ? current : { ...current, zoom }));
+  }
+
+  function toggleGrid(): void {
+    setEditorState((current) => ({ ...current, showGrid: !current.showGrid }));
+  }
+
+  function toggleSelectionPreview(): void {
+    setEditorState((current) => ({ ...current, showSelection: !current.showSelection }));
+  }
+
+  function handleUndo(): void {
+    setEditorState((current) => {
+      const transition = undo(current.history, current.document);
+
+      if (transition.command === null) {
+        return current;
+      }
+
+      return {
+        ...current,
+        document: transition.state,
+        history: transition.history,
+      };
+    });
+  }
+
+  function handleRedo(): void {
+    setEditorState((current) => {
+      const transition = redo(current.history, current.document);
+
+      if (transition.command === null) {
+        return current;
+      }
+
+      return {
+        ...current,
+        document: transition.state,
+        history: transition.history,
+      };
+    });
+  }
 
   return (
     <main className="app-shell">
@@ -75,10 +149,24 @@ function App() {
           </div>
 
           <div className="option-strip" aria-label="Canvas options">
-            <button className="tool-option" type="button" title="Undo" aria-label="Undo">
+            <button
+              className="tool-option"
+              type="button"
+              title="Undo"
+              aria-label="Undo"
+              disabled={!hasUndo}
+              onClick={handleUndo}
+            >
               <Undo2 size={18} />
             </button>
-            <button className="tool-option" type="button" title="Redo" aria-label="Redo">
+            <button
+              className="tool-option"
+              type="button"
+              title="Redo"
+              aria-label="Redo"
+              disabled={!hasRedo}
+              onClick={handleRedo}
+            >
               <Redo2 size={18} />
             </button>
             <span className="divider" />
@@ -98,7 +186,7 @@ function App() {
               title="Grid"
               aria-label="Grid"
               aria-pressed={showGrid}
-              onClick={() => setShowGrid((current) => !current)}
+              onClick={toggleGrid}
             >
               <Grid3X3 size={18} />
             </button>
@@ -108,7 +196,7 @@ function App() {
               title="Selection"
               aria-label="Selection"
               aria-pressed={showSelection}
-              onClick={() => setShowSelection((current) => !current)}
+              onClick={toggleSelectionPreview}
             >
               <SquareDashedMousePointer size={18} />
             </button>
@@ -184,8 +272,9 @@ function App() {
           </header>
           <ol className="history-list">
             <li>New document</li>
-            <li>Sample layers</li>
-            <li>Selection preview</li>
+            {history.undoStack.map((command, index) => (
+              <li key={`${command.label}-${index}`}>{command.label}</li>
+            ))}
           </ol>
         </section>
 
@@ -193,7 +282,7 @@ function App() {
           <div className="status-row">
             <Hand size={17} />
             <span>{activeTool}</span>
-            <strong>#34b7ab</strong>
+            <strong>{currentColorHex}</strong>
           </div>
         </section>
       </aside>

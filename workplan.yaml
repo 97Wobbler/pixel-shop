@@ -265,8 +265,8 @@ tasks:
       - "T04"
       - "T05"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -282,11 +282,11 @@ tasks:
       - "Undo and redo button behavior follows history availability."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T12:59:54Z"
+      verified_at: "2026-06-14T13:04:03Z"
+      committed_at: "2026-06-14T13:04:10Z"
+      worker_id: "019ec637-e08a-71b2-a98a-bc289c13d743"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T07"
     name: "Add coordinate conversion helper"
@@ -469,7 +469,7 @@ tasks:
       - "T09"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -486,11 +486,11 @@ tasks:
       - "No-op fills create no patch."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:59:54Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T14"
     name: "Wire paint bucket tool"
