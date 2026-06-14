@@ -122,8 +122,8 @@ tasks:
     name: "Install Vitest script"
     blocked_by: []
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "test"
     estimated_size: "S"
     output:
@@ -139,11 +139,11 @@ tasks:
       - "`npm run test -- --run` starts successfully."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T12:38:19Z"
+      verified_at: "2026-06-14T12:40:41Z"
+      committed_at: "2026-06-14T12:40:46Z"
+      worker_id: "019ec624-14aa-7cf0-8002-15e15ef703f5"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T02"
     name: "Add initial render test"
