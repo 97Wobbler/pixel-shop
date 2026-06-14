@@ -55,13 +55,13 @@ import { createInitialEditorState, type EditorState } from "./editor/state";
 import { createHardPixelStrokePath, type StrokeCoordinate } from "./editor/stroke";
 import { SUPPORTED_ZOOM_LEVELS, stepZoomByWheelDelta } from "./editor/zoom";
 
-const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
-  { id: "pencil", label: "Pencil", icon: Pencil },
-  { id: "eraser", label: "Eraser", icon: Eraser },
-  { id: "eyedropper", label: "Eyedropper", icon: Pipette },
-  { id: "bucket", label: "Bucket", icon: PaintBucket },
-  { id: "selection", label: "Selection", icon: SquareDashedMousePointer },
-  { id: "move", label: "Move", icon: MousePointer2 },
+const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil; available: boolean }> = [
+  { id: "pencil", label: "Pencil", icon: Pencil, available: true },
+  { id: "eraser", label: "Eraser", icon: Eraser, available: true },
+  { id: "eyedropper", label: "Eyedropper", icon: Pipette, available: true },
+  { id: "bucket", label: "Bucket", icon: PaintBucket, available: true },
+  { id: "selection", label: "Selection", icon: SquareDashedMousePointer, available: false },
+  { id: "move", label: "Move", icon: MousePointer2, available: false },
 ];
 
 function createStartupEditorState(): EditorState {
@@ -121,9 +121,17 @@ function App() {
   }
 
   function setActiveTool(activeTool: ToolId): void {
+    if (!isToolAvailable(activeTool)) {
+      return;
+    }
+
     updateEditorState((current) =>
       current.activeTool === activeTool ? current : { ...current, activeTool },
     );
+  }
+
+  function setCurrentColor(nextColor: EditorState["currentColor"]): void {
+    updateEditorState((current) => applyCurrentColor(current, nextColor));
   }
 
   function setZoom(zoom: number): void {
@@ -139,22 +147,11 @@ function App() {
   }
 
   function handleCurrentColorChange(event: ChangeEvent<HTMLInputElement>): void {
-    const nextColor = hexToRgb(event.currentTarget.value);
+    setCurrentColor(hexToRgb(event.currentTarget.value));
+  }
 
-    updateEditorState((current) => {
-      if (
-        current.currentColor.red === nextColor.red &&
-        current.currentColor.green === nextColor.green &&
-        current.currentColor.blue === nextColor.blue
-      ) {
-        return current;
-      }
-
-      return {
-        ...current,
-        currentColor: nextColor,
-      };
-    });
+  function handleSwatchClick(hex: string): void {
+    setCurrentColor(hexToRgb(hex));
   }
 
   function handleAddLayer(): void {
@@ -288,10 +285,7 @@ function App() {
           return current;
         }
 
-        return {
-          ...current,
-          currentColor: sampledColor,
-        };
+        return applyCurrentColor(current, sampledColor);
       }
 
       if (current.activeTool === "bucket") {
@@ -469,14 +463,16 @@ function App() {
           {tools.map((tool) => {
             const Icon = tool.icon;
             const isActive = activeTool === tool.id;
+            const label = tool.available ? tool.label : `${tool.label} unavailable`;
 
             return (
               <button
-                className={`icon-button ${isActive ? "is-active" : ""}`}
+                className={`icon-button ${isActive ? "is-active" : ""} ${tool.available ? "" : "is-unavailable"}`}
                 key={tool.id}
-                title={tool.label}
-                aria-label={tool.label}
+                title={label}
+                aria-label={label}
                 aria-pressed={isActive}
+                disabled={!tool.available}
                 onClick={() => setActiveTool(tool.id)}
                 type="button"
               >
@@ -676,16 +672,22 @@ function App() {
             <strong>{currentColorHex}</strong>
           </label>
           <div className="swatch-grid">
-            {usedColors.map((color) => (
-              <button
-                className="swatch"
-                key={color.hex}
-                style={{ backgroundColor: color.hex }}
-                title={`${color.hex} ${color.count}`}
-                aria-label={`${color.hex} ${color.count}`}
-                type="button"
-              />
-            ))}
+            {usedColors.map((color) => {
+              const isCurrentColor = color.hex === currentColorHex;
+
+              return (
+                <button
+                  className={`swatch ${isCurrentColor ? "is-active" : ""}`}
+                  key={color.hex}
+                  style={{ backgroundColor: color.hex }}
+                  title={`${color.hex} ${color.count}`}
+                  aria-label={`${color.hex} ${color.count}`}
+                  aria-pressed={isCurrentColor}
+                  onClick={() => handleSwatchClick(color.hex)}
+                  type="button"
+                />
+              );
+            })}
           </div>
         </section>
 
@@ -734,6 +736,32 @@ function createPixelToolEdit(editorState: EditorState): PixelToolEdit | null {
   }
 
   return null;
+}
+
+function isToolAvailable(toolId: ToolId): boolean {
+  return tools.some((tool) => tool.id === toolId && tool.available);
+}
+
+function applyCurrentColor(
+  editorState: EditorState,
+  nextColor: EditorState["currentColor"],
+): EditorState {
+  if (
+    editorState.currentColor.red === nextColor.red &&
+    editorState.currentColor.green === nextColor.green &&
+    editorState.currentColor.blue === nextColor.blue
+  ) {
+    return editorState;
+  }
+
+  return {
+    ...editorState,
+    currentColor: {
+      red: nextColor.red,
+      green: nextColor.green,
+      blue: nextColor.blue,
+    },
+  };
 }
 
 function appendPixelToolStrokeCoordinate(

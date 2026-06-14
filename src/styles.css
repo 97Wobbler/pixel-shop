@@ -31,6 +31,10 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+}
+
 .app-shell {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) 292px;
@@ -96,6 +100,24 @@ button {
   border-color: #53d2bd;
   background: #183d3a;
   color: #8ff1df;
+}
+
+.icon-button:disabled,
+.tool-option:disabled,
+.panel-actions button:disabled,
+.export-button:disabled {
+  opacity: 0.46;
+}
+
+.icon-button:disabled:hover,
+.tool-option:disabled:hover,
+.panel-actions button:disabled:hover {
+  border-color: #464641;
+  background: #30302c;
+}
+
+.icon-button.is-unavailable {
+  color: #8a8578;
 }
 
 .workspace {
@@ -371,6 +393,18 @@ button {
   min-width: 0;
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
+}
+
+.swatch:hover,
+.swatch.is-active {
+  border-color: #53d2bd;
+}
+
+.swatch.is-active {
+  box-shadow:
+    0 0 0 2px #183d3a,
+    0 0 0 3px #53d2bd,
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
 .history-list {
