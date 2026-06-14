@@ -26,8 +26,13 @@ import {
   rgbToHex,
   type ToolId,
 } from "./editor/document";
+import { createActiveLayerFloodFillPatch } from "./editor/floodFill";
 import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
-import { createActiveLayerPixelPatchCommand, type Rgba } from "./editor/pixelCommands";
+import {
+  createActiveLayerPixelPatchCommand,
+  createPixelPatchCommand,
+  type Rgba,
+} from "./editor/pixelCommands";
 import { createInitialEditorState, type EditorState } from "./editor/state";
 
 const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
@@ -134,6 +139,31 @@ function App() {
         return {
           ...current,
           currentColor: sampledColor,
+        };
+      }
+
+      if (current.activeTool === "bucket") {
+        const patch = createActiveLayerFloodFillPatch(current.document, pixel, [
+          current.currentColor.red,
+          current.currentColor.green,
+          current.currentColor.blue,
+          255,
+        ]);
+
+        if (patch === null) {
+          return current;
+        }
+
+        const transition = execute(
+          current.history,
+          current.document,
+          createPixelPatchCommand("Bucket", patch),
+        );
+
+        return {
+          ...current,
+          document: transition.state,
+          history: transition.history,
         };
       }
 

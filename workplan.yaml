@@ -498,8 +498,8 @@ tasks:
       - "T10"
       - "T13"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -515,11 +515,11 @@ tasks:
       - "No-op fills do not add history entries."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:11:33Z"
+      verified_at: "2026-06-14T13:13:33Z"
+      committed_at: "2026-06-14T13:13:38Z"
+      worker_id: "019ec642-72b3-7dc0-93ac-939b556a4f1a"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T15"
     name: "Add export image helper"
