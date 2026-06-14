@@ -19,6 +19,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { PixelCanvas } from "./components/PixelCanvas";
+import { sampleDocumentColor } from "./editor/colorSampling";
 import {
   collectUsedColors,
   createBlankDocument,
@@ -123,6 +124,19 @@ function App() {
 
   function handleCanvasPointerDown(pixel: { x: number; y: number }): void {
     setEditorState((current) => {
+      if (current.activeTool === "eyedropper") {
+        const sampledColor = sampleDocumentColor(current.document, pixel);
+
+        if (sampledColor === null) {
+          return current;
+        }
+
+        return {
+          ...current,
+          currentColor: sampledColor,
+        };
+      }
+
       const edit = createPixelToolEdit(current);
 
       if (edit === null) {
