@@ -641,8 +641,8 @@ tasks:
     blocked_by:
       - "T06"
     human_gate: null
-    done: false
-    status: "started"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -658,9 +658,9 @@ tasks:
       - "The command-history boundary remains explicit."
     lifecycle:
       started_at: "2026-06-14T13:05:16Z"
-      verified_at: null
-      committed_at: null
-      worker_id: null
+      verified_at: "2026-06-14T13:08:42Z"
+      committed_at: "2026-06-14T13:08:47Z"
+      worker_id: "019ec63c-ca8f-74a3-a788-9b1aaa766f47"
       execution_plane: "native_subagent"
       commit: null
   - id: "T20"

@@ -17,8 +17,10 @@ the intended direction for implementation.
 │   │   └── PixelCanvas.tsx
 │   ├── editor/
 │   │   ├── document.ts
+│   │   ├── history.ts
 │   │   ├── render.ts
-│   │   └── sampleDocument.ts
+│   │   ├── sampleDocument.ts
+│   │   └── state.ts
 │   ├── main.tsx
 │   ├── styles.css
 │   └── vite-env.d.ts
@@ -52,6 +54,12 @@ the intended direction for implementation.
 - `src/editor/document.ts` defines the initial TypeScript document model:
   document metadata, RGBA pixel layers, groups, blend modes, rectangular
   selection state, tool IDs, and used-color extraction.
+- `src/editor/state.ts` defines the implemented React editor state shape:
+  active `PixelDocument`, active tool, current RGB color, zoom, grid and
+  selection preview toggles, and an `EditorHistory` instance.
+- `src/editor/history.ts` defines the implemented generic command-history
+  module: labeled commands with apply/undo/redo effects, undo and redo stacks,
+  execute/undo/redo transitions, and stack availability checks.
 - `src/editor/render.ts` composites visible pixel layers into a flat
   `Uint8ClampedArray` using normal, multiply, screen, and overlay blend modes.
 - `src/components/PixelCanvas.tsx` converts rendered pixels into Canvas 2D
@@ -59,9 +67,12 @@ the intended direction for implementation.
   grid previews.
 - `src/editor/sampleDocument.ts` provides a deterministic 32x32 sample document
   until new/open document flows exist.
-- Tool buttons, layer buttons, export, undo, and redo are currently UI shell
-  controls only; mutating behavior must be added through the command-history
-  boundary.
+- `src/App.tsx` owns the current `EditorState`, applies direct UI-only updates
+  for tool, zoom, grid, and selection-preview controls, and routes undo/redo
+  through `src/editor/history.ts`.
+- Tool buttons, layer buttons, and export are currently UI shell controls only.
+  Document mutations must enter through command-history commands rather than
+  direct `PixelDocument` writes from UI event handlers.
 
 ## Major Components
 
@@ -75,9 +86,9 @@ the intended direction for implementation.
 - Tool engine: hard pencil, eraser, eyedropper, mixing eyedropper, paint bucket,
   rectangular selection, magic-wand selection, move, copy, paste, invert
   selection, expand selection, and contract selection.
-- Command history: every editing operation should be expressed as a command that
-  can undo and redo. Preview-only adjustment changes should not create history
-  entries until the user commits them.
+- Command history: implemented in `src/editor/history.ts` as a generic command
+  stack. Commands carry apply, undo, and redo effects, and execution clears the
+  redo stack while undo/redo move commands between stacks.
 - Image processing: hue/saturation, brightness/contrast, posterize, indexed
   color, quantization, and dithering. These should support preview-before-apply
   and later adjustment-layer execution.
@@ -92,7 +103,10 @@ the intended direction for implementation.
 
 ## Boundaries
 
-- Do not mutate document pixels outside the command/history system.
+- Do not mutate document pixels outside the command/history system. UI-only
+  editor state such as active tool, zoom, grid visibility, and selection-preview
+  visibility may update directly in `EditorState`; committed `PixelDocument`
+  changes must be routed through `src/editor/history.ts` commands.
 - Keep transient previews separate from committed document state.
 - Keep document data and UI panel layout separate so panel docking can be added
   later without changing file semantics.
