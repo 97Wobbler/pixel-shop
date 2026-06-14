@@ -52,7 +52,7 @@ function nearestSupportedZoomLevel(currentZoom: number): SupportedZoomLevel {
     return SUPPORTED_ZOOM_LEVELS[0];
   }
 
-  let nearestZoomLevel = SUPPORTED_ZOOM_LEVELS[0];
+  let nearestZoomLevel: SupportedZoomLevel = SUPPORTED_ZOOM_LEVELS[0];
   let nearestDistance = Math.abs(currentZoom - nearestZoomLevel);
 
   for (const zoomLevel of SUPPORTED_ZOOM_LEVELS) {
