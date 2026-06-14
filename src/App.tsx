@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import {
   Download,
   Eraser,
   Eye,
+  FolderOpen,
   Grid3X3,
   Hand,
   History,
@@ -29,6 +30,7 @@ import {
 import { exportDocumentImage } from "./editor/exportImage";
 import { createActiveLayerFloodFillPatch } from "./editor/floodFill";
 import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
+import { importImageData } from "./editor/importImage";
 import {
   createActiveLayerPixelPatchCommand,
   createPixelPatchCommand,
@@ -65,6 +67,8 @@ interface PixelToolEdit {
 function App() {
   const [editorState, setEditorState] = useState<EditorState>(createStartupEditorState);
   const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const {
     activeTool,
     currentColor,
@@ -197,6 +201,49 @@ function App() {
     });
   }
 
+  function openImportPicker(): void {
+    fileInputRef.current?.click();
+  }
+
+  async function handleImportFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const input = event.currentTarget;
+    const file = input.files?.[0] ?? null;
+
+    if (file === null || isImporting) {
+      input.value = "";
+      return;
+    }
+
+    if (!isPngFile(file)) {
+      console.error("PNG import skipped: selected file is not a PNG.");
+      input.value = "";
+      return;
+    }
+
+    setIsImporting(true);
+
+    try {
+      const imageData = await decodePngFile(file);
+      const importedDocument = importImageData(imageData, createImportedDocumentName(file.name));
+
+      setEditorState((current) =>
+        createInitialEditorState({
+          document: importedDocument,
+          activeTool: current.activeTool,
+          currentColor: current.currentColor,
+          zoom: current.zoom,
+          showGrid: current.showGrid,
+          showSelection: current.showSelection,
+        }),
+      );
+    } catch (error) {
+      console.error("PNG import failed.", error);
+    } finally {
+      setIsImporting(false);
+      input.value = "";
+    }
+  }
+
   async function handleExport(): Promise<void> {
     if (isExporting) {
       return;
@@ -301,20 +348,43 @@ function App() {
             </button>
           </div>
 
-          <button
-            className="export-button"
-            type="button"
-            title="Export PNG"
-            aria-label="Export PNG"
-            aria-busy={isExporting}
-            disabled={isExporting}
-            onClick={() => {
-              void handleExport();
-            }}
-          >
-            <Download size={18} />
-            Export
-          </button>
+          <div className="option-strip" aria-label="File actions">
+            <input
+              accept="image/png,.png"
+              hidden
+              onChange={(event) => {
+                void handleImportFileChange(event);
+              }}
+              ref={fileInputRef}
+              type="file"
+            />
+            <button
+              className="export-button"
+              type="button"
+              title="Import PNG"
+              aria-label="Import PNG"
+              aria-busy={isImporting}
+              disabled={isImporting}
+              onClick={openImportPicker}
+            >
+              <FolderOpen size={18} />
+              Open
+            </button>
+            <button
+              className="export-button"
+              type="button"
+              title="Export PNG"
+              aria-label="Export PNG"
+              aria-busy={isExporting}
+              disabled={isExporting}
+              onClick={() => {
+                void handleExport();
+              }}
+            >
+              <Download size={18} />
+              Export
+            </button>
+          </div>
         </header>
 
         <div className="stage-wrap">
@@ -433,6 +503,57 @@ function createExportFileName(documentName: string): string {
     .trim();
 
   return `${safeName || "pixel-shop"}.png`;
+}
+
+function createImportedDocumentName(fileName: string): string {
+  const trimmedName = fileName.trim();
+  const baseName = trimmedName.replace(/\.png$/i, "").trim();
+
+  return baseName.length > 0 ? baseName : "Imported PNG";
+}
+
+function isPngFile(file: File): boolean {
+  return file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+}
+
+async function decodePngFile(file: File): Promise<ImageData> {
+  const objectUrl = window.URL.createObjectURL(file);
+
+  try {
+    const image = await loadImageElement(objectUrl);
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+
+    if (width <= 0 || height <= 0) {
+      throw new Error("Imported PNG has no pixels.");
+    }
+
+    const canvas = window.document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+
+    if (context === null) {
+      throw new Error("Canvas 2D context is unavailable.");
+    }
+
+    context.drawImage(image, 0, 0, width, height);
+
+    return context.getImageData(0, 0, width, height);
+  } finally {
+    window.URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Unable to decode PNG image."));
+    image.src = src;
+  });
 }
 
 function downloadBlob(blob: Blob, fileName: string): void {

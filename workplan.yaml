@@ -613,8 +613,8 @@ tasks:
       - "T06"
       - "T17"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -630,11 +630,11 @@ tasks:
       - "Undo and redo history resets after import."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:18:26Z"
+      verified_at: "2026-06-14T13:22:37Z"
+      committed_at: "2026-06-14T13:22:43Z"
+      worker_id: "019ec648-c22e-7da0-824f-47c7bd409856"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T19"
     name: "Document state history architecture"
