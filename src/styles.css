@@ -269,9 +269,35 @@ button {
   padding: 8px;
 }
 
+.layer-row-wrap {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.layer-visibility-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  border: 1px solid #42423d;
+  background: #33332f;
+  color: #ebe8dd;
+}
+
+.layer-visibility-button:hover {
+  border-color: #8d8065;
+  background: #3a3934;
+}
+
+.layer-visibility-button[aria-pressed="false"] {
+  color: #8f8a7d;
+}
+
 .layer-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 42px;
+  grid-template-columns: minmax(0, 1fr) 42px;
   align-items: center;
   gap: 8px;
   width: 100%;

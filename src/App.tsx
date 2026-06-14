@@ -1,8 +1,15 @@
-import { type ChangeEvent, type PointerEvent, type WheelEvent, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type PointerEvent,
+  type WheelEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   Download,
   Eraser,
   Eye,
+  EyeOff,
   FolderOpen,
   Grid3X3,
   Hand,
@@ -32,7 +39,11 @@ import { exportDocumentImage } from "./editor/exportImage";
 import { createActiveLayerFloodFillPatch } from "./editor/floodFill";
 import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
 import { importImageData } from "./editor/importImage";
-import { createBlankPixelLayerCommand } from "./editor/layerCommands";
+import {
+  createBlankPixelLayerCommand,
+  createDeleteActivePixelLayerCommand,
+  createTogglePixelLayerVisibilityCommand,
+} from "./editor/layerCommands";
 import {
   applyPixelPatch,
   createActiveLayerPixelPatch,
@@ -134,6 +145,42 @@ function App() {
         current.document,
         createBlankPixelLayerCommand(current.document),
       );
+
+      return {
+        ...current,
+        document: transition.state,
+        history: transition.history,
+      };
+    });
+  }
+
+  function handleDeleteLayer(): void {
+    updateEditorState((current) => {
+      const command = createDeleteActivePixelLayerCommand(current.document);
+
+      if (command === null) {
+        return current;
+      }
+
+      const transition = execute(current.history, current.document, command);
+
+      return {
+        ...current,
+        document: transition.state,
+        history: transition.history,
+      };
+    });
+  }
+
+  function handleToggleLayerVisibility(layerId: string): void {
+    updateEditorState((current) => {
+      const command = createTogglePixelLayerVisibilityCommand(current.document, layerId);
+
+      if (command === null) {
+        return current;
+      }
+
+      const transition = execute(current.history, current.document, command);
 
       return {
         ...current,
@@ -550,24 +597,48 @@ function App() {
               >
                 <Plus size={16} />
               </button>
-              <button type="button" title="Delete layer" aria-label="Delete layer">
+              <button
+                type="button"
+                title="Delete layer"
+                aria-label="Delete layer"
+                onClick={handleDeleteLayer}
+              >
                 <Trash2 size={16} />
               </button>
             </div>
           </header>
           <div className="layer-list">
-            {[...document.layers].reverse().map((layer) => (
-              <button
-                className={`layer-row ${layer.id === document.activeLayerId ? "is-active" : ""}`}
-                key={layer.id}
-                onClick={() => setActiveLayer(layer.id)}
-                type="button"
-              >
-                <Eye size={16} />
-                <span>{layer.name}</span>
-                <small>{Math.round(layer.opacity * 100)}%</small>
-              </button>
-            ))}
+            {[...document.layers].reverse().map((layer) => {
+              const isActiveLayer = layer.id === document.activeLayerId;
+              const VisibilityIcon = layer.visible ? Eye : EyeOff;
+              const visibilityLabel = `${layer.visible ? "Hide" : "Show"} ${layer.name}`;
+
+              return (
+                <div className="layer-row-wrap" key={layer.id}>
+                  <button
+                    className="layer-visibility-button"
+                    type="button"
+                    title={visibilityLabel}
+                    aria-label={visibilityLabel}
+                    aria-pressed={layer.visible}
+                    onClick={() => {
+                      handleToggleLayerVisibility(layer.id);
+                    }}
+                  >
+                    <VisibilityIcon size={16} />
+                  </button>
+                  <button
+                    className={`layer-row ${isActiveLayer ? "is-active" : ""}`}
+                    type="button"
+                    aria-pressed={isActiveLayer}
+                    onClick={() => setActiveLayer(layer.id)}
+                  >
+                    <span>{layer.name}</span>
+                    <small>{Math.round(layer.opacity * 100)}%</small>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
 
