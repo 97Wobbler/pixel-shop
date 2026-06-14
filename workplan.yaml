@@ -381,8 +381,8 @@ tasks:
       - "T08"
       - "T09"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -398,11 +398,11 @@ tasks:
       - "No pixel edit bypasses command history."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:05:16Z"
+      verified_at: "2026-06-14T13:08:15Z"
+      committed_at: "2026-06-14T13:08:20Z"
+      worker_id: "019ec63c-c98b-7773-9da7-20948d2c69ae"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T11"
     name: "Add color sampling helper"
@@ -642,7 +642,7 @@ tasks:
       - "T06"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "docs"
     estimated_size: "S"
     output:
@@ -657,11 +657,11 @@ tasks:
       - "State and history modules are named accurately."
       - "The command-history boundary remains explicit."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T13:05:16Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T20"
     name: "Document tool architecture"

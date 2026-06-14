@@ -25,7 +25,8 @@ import {
   rgbToHex,
   type ToolId,
 } from "./editor/document";
-import { canRedo, canUndo, redo, undo } from "./editor/history";
+import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
+import { createActiveLayerPixelPatchCommand, type Rgba } from "./editor/pixelCommands";
 import { createInitialEditorState, type EditorState } from "./editor/state";
 
 const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
@@ -47,6 +48,11 @@ function createStartupEditorState(): EditorState {
       height: 32,
     }),
   });
+}
+
+interface PixelToolEdit {
+  readonly label: string;
+  readonly rgba: Rgba;
 }
 
 function App() {
@@ -106,6 +112,36 @@ function App() {
       if (transition.command === null) {
         return current;
       }
+
+      return {
+        ...current,
+        document: transition.state,
+        history: transition.history,
+      };
+    });
+  }
+
+  function handleCanvasPointerDown(pixel: { x: number; y: number }): void {
+    setEditorState((current) => {
+      const edit = createPixelToolEdit(current);
+
+      if (edit === null) {
+        return current;
+      }
+
+      const command = createActiveLayerPixelPatchCommand(current.document, edit.label, [
+        {
+          x: pixel.x,
+          y: pixel.y,
+          rgba: edit.rgba,
+        },
+      ]);
+
+      if (command === null) {
+        return current;
+      }
+
+      const transition = execute(current.history, current.document, command);
 
       return {
         ...current,
@@ -215,6 +251,7 @@ function App() {
               zoom={zoom}
               showGrid={showGrid}
               showSelection={showSelection}
+              onPointerDown={handleCanvasPointerDown}
             />
           </div>
         </div>
@@ -288,6 +325,29 @@ function App() {
       </aside>
     </main>
   );
+}
+
+function createPixelToolEdit(editorState: EditorState): PixelToolEdit | null {
+  if (editorState.activeTool === "pencil") {
+    return {
+      label: "Pencil",
+      rgba: [
+        editorState.currentColor.red,
+        editorState.currentColor.green,
+        editorState.currentColor.blue,
+        255,
+      ],
+    };
+  }
+
+  if (editorState.activeTool === "eraser") {
+    return {
+      label: "Eraser",
+      rgba: [0, 0, 0, 0],
+    };
+  }
+
+  return null;
 }
 
 export default App;
