@@ -669,8 +669,8 @@ tasks:
       - "T14"
       - "T19"
     human_gate: null
-    done: false
-    status: "started"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -686,9 +686,9 @@ tasks:
       - "Selection work remains described as pending."
     lifecycle:
       started_at: "2026-06-14T13:14:10Z"
-      verified_at: null
-      committed_at: null
-      worker_id: null
+      verified_at: "2026-06-14T13:17:47Z"
+      committed_at: "2026-06-14T13:17:55Z"
+      worker_id: "019ec644-edb4-7811-b088-ef21adfad069"
       execution_plane: "native_subagent"
       commit: null
   - id: "T21"

@@ -16,8 +16,12 @@ the intended direction for implementation.
 │   ├── components/
 │   │   └── PixelCanvas.tsx
 │   ├── editor/
+│   │   ├── colorSampling.ts
+│   │   ├── coordinates.ts
 │   │   ├── document.ts
+│   │   ├── floodFill.ts
 │   │   ├── history.ts
+│   │   ├── pixelCommands.ts
 │   │   ├── render.ts
 │   │   ├── sampleDocument.ts
 │   │   └── state.ts
@@ -62,17 +66,32 @@ the intended direction for implementation.
   execute/undo/redo transitions, and stack availability checks.
 - `src/editor/render.ts` composites visible pixel layers into a flat
   `Uint8ClampedArray` using normal, multiply, screen, and overlay blend modes.
+- `src/editor/coordinates.ts` defines the coordinate helper
+  `clientToDocumentPixel`, which converts canvas client coordinates into
+  bounded integer document pixels.
+- `src/editor/pixelCommands.ts` defines the pixel command helper: active-layer
+  `PixelPatch` creation, history command creation, immutable patch application,
+  and before/after values for undo and redo.
+- `src/editor/colorSampling.ts` defines color sampling helpers:
+  `sampleDocumentColor` and `sampleRenderedPixelColor` sample RGB from rendered
+  pixels and ignore out-of-bounds or fully transparent pixels.
+- `src/editor/floodFill.ts` defines the flood fill helper
+  `createActiveLayerFloodFillPatch`, which creates a four-way contiguous
+  active-layer `PixelPatch` for paint-bucket fills.
 - `src/components/PixelCanvas.tsx` converts rendered pixels into Canvas 2D
   `ImageData`, scales with image smoothing disabled, and overlays selection and
-  grid previews.
+  grid previews. It routes pointer events through `clientToDocumentPixel`.
 - `src/editor/sampleDocument.ts` provides a deterministic 32x32 sample document
   until new/open document flows exist.
 - `src/App.tsx` owns the current `EditorState`, applies direct UI-only updates
-  for tool, zoom, grid, and selection-preview controls, and routes undo/redo
-  through `src/editor/history.ts`.
-- Tool buttons, layer buttons, and export are currently UI shell controls only.
-  Document mutations must enter through command-history commands rather than
-  direct `PixelDocument` writes from UI event handlers.
+  for tool, zoom, grid, and selection-preview controls, routes undo/redo through
+  `src/editor/history.ts`, uses `sampleDocumentColor` for the eyedropper, and
+  routes pencil, eraser, and bucket mutations through history-backed pixel patch
+  commands.
+- Selection and move tool buttons and layer buttons are currently UI shell
+  controls only. Image I/O completion remains outside this tool-module
+  architecture update. Document mutations must enter through command-history
+  commands rather than direct `PixelDocument` writes from UI event handlers.
 
 ## Major Components
 
@@ -83,9 +102,11 @@ the intended direction for implementation.
 - Rendering and compositing: layer stack evaluation, visibility, opacity,
   normal/multiply/screen/overlay blend modes, masks, clipping, adjustment
   layers, checkerboard transparency, zoom, pan, and optional pixel grid.
-- Tool engine: hard pencil, eraser, eyedropper, mixing eyedropper, paint bucket,
-  rectangular selection, magic-wand selection, move, copy, paste, invert
-  selection, expand selection, and contract selection.
+- Tool engine: implemented helper path covers canvas coordinate conversion,
+  single-pixel pencil and eraser edits, rendered-color eyedropper sampling, and
+  active-layer paint-bucket flood fill. Mixing eyedropper, rectangular
+  selection, magic-wand selection, move, copy, paste, invert selection, expand
+  selection, and contract selection remain pending.
 - Command history: implemented in `src/editor/history.ts` as a generic command
   stack. Commands carry apply, undo, and redo effects, and execution clears the
   redo stack while undo/redo move commands between stacks.
