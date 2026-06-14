@@ -136,8 +136,8 @@ tasks:
     name: "Add canvas pointer lifecycle callbacks"
     blocked_by: []
     human_gate: null
-    done: false
-    status: "started"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -153,9 +153,9 @@ tasks:
       - "There is a cancel path for interrupted strokes."
     lifecycle:
       started_at: "2026-06-14T22:58:58Z"
-      verified_at: null
-      committed_at: null
-      worker_id: null
+      verified_at: "2026-06-14T23:05:20Z"
+      committed_at: "2026-06-14T23:05:24Z"
+      worker_id: "019ec85b-f172-7641-8420-e6515932f31d"
       execution_plane: "native_subagent"
       commit: null
   - id: "T03"

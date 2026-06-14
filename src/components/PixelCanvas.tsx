@@ -8,6 +8,11 @@ type PixelCanvasPointerCallback = (
   event: PointerEvent<HTMLCanvasElement>,
 ) => void;
 
+type PixelCanvasPointerEndCallback = (
+  pixel: DocumentPixel | null,
+  event: PointerEvent<HTMLCanvasElement>,
+) => void;
+
 interface PixelCanvasProps {
   document: PixelDocument;
   zoom: number;
@@ -15,6 +20,8 @@ interface PixelCanvasProps {
   showSelection: boolean;
   onPointerDown?: PixelCanvasPointerCallback;
   onPointerMove?: PixelCanvasPointerCallback;
+  onPointerEnd?: PixelCanvasPointerEndCallback;
+  onPointerCancel?: PixelCanvasPointerEndCallback;
   onPointerUp?: PixelCanvasPointerCallback;
 }
 
@@ -25,12 +32,22 @@ export function PixelCanvas({
   showSelection,
   onPointerDown,
   onPointerMove,
+  onPointerEnd,
+  onPointerCancel,
   onPointerUp,
 }: PixelCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const activePointerIdsRef = useRef<Set<number>>(new Set());
   const renderedPixels = useMemo(() => renderDocumentPixels(document), [document]);
 
-  function handlePointerEvent(
+  function getDocumentPixel(event: PointerEvent<HTMLCanvasElement>): DocumentPixel | null {
+    return clientToDocumentPixel(event, event.currentTarget.getBoundingClientRect(), {
+      width: document.width,
+      height: document.height,
+    });
+  }
+
+  function dispatchPointerCallback(
     event: PointerEvent<HTMLCanvasElement>,
     callback: PixelCanvasPointerCallback | undefined,
   ): void {
@@ -38,16 +55,82 @@ export function PixelCanvas({
       return;
     }
 
-    const pixel = clientToDocumentPixel(event, event.currentTarget.getBoundingClientRect(), {
-      width: document.width,
-      height: document.height,
-    });
+    const pixel = getDocumentPixel(event);
+
+    if (pixel) {
+      callback(pixel, event);
+    }
+  }
+
+  function dispatchPointerEndCallback(
+    event: PointerEvent<HTMLCanvasElement>,
+    callback: PixelCanvasPointerEndCallback | undefined,
+    fallbackCallback?: PixelCanvasPointerCallback,
+  ): void {
+    const pixel = getDocumentPixel(event);
+
+    if (callback) {
+      callback(pixel, event);
+      return;
+    }
+
+    if (pixel && fallbackCallback) {
+      fallbackCallback(pixel, event);
+    }
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLCanvasElement>): void {
+    const pixel = getDocumentPixel(event);
 
     if (!pixel) {
       return;
     }
 
-    callback(pixel, event);
+    activePointerIdsRef.current.add(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    onPointerDown?.(pixel, event);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLCanvasElement>): void {
+    if (!activePointerIdsRef.current.has(event.pointerId)) {
+      return;
+    }
+
+    dispatchPointerCallback(event, onPointerMove);
+  }
+
+  function handlePointerEnd(event: PointerEvent<HTMLCanvasElement>): void {
+    if (!activePointerIdsRef.current.has(event.pointerId)) {
+      return;
+    }
+
+    dispatchPointerEndCallback(event, onPointerEnd, onPointerUp);
+    releasePointer(event);
+  }
+
+  function handlePointerCancel(event: PointerEvent<HTMLCanvasElement>): void {
+    if (!activePointerIdsRef.current.has(event.pointerId)) {
+      return;
+    }
+
+    dispatchPointerEndCallback(event, onPointerCancel);
+    releasePointer(event);
+  }
+
+  function handleLostPointerCapture(event: PointerEvent<HTMLCanvasElement>): void {
+    if (activePointerIdsRef.current.has(event.pointerId)) {
+      dispatchPointerEndCallback(event, onPointerCancel);
+    }
+
+    activePointerIdsRef.current.delete(event.pointerId);
+  }
+
+  function releasePointer(event: PointerEvent<HTMLCanvasElement>): void {
+    activePointerIdsRef.current.delete(event.pointerId);
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   }
 
   useEffect(() => {
@@ -96,9 +179,11 @@ export function PixelCanvas({
       ref={canvasRef}
       className="pixel-canvas"
       aria-label={`${document.name} canvas`}
-      onPointerDown={(event) => handlePointerEvent(event, onPointerDown)}
-      onPointerMove={(event) => handlePointerEvent(event, onPointerMove)}
-      onPointerUp={(event) => handlePointerEvent(event, onPointerUp)}
+      onLostPointerCapture={handleLostPointerCapture}
+      onPointerCancel={handlePointerCancel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
       role="img"
     />
   );
