@@ -1,17 +1,54 @@
-import { useEffect, useMemo, useRef } from "react";
-import { PixelDocument } from "../editor/document";
+import { useEffect, useMemo, useRef, type PointerEvent } from "react";
+import type { PixelDocument } from "../editor/document";
+import { clientToDocumentPixel, type DocumentPixel } from "../editor/coordinates";
 import { renderDocumentPixels } from "../editor/render";
+
+type PixelCanvasPointerCallback = (
+  pixel: DocumentPixel,
+  event: PointerEvent<HTMLCanvasElement>,
+) => void;
 
 interface PixelCanvasProps {
   document: PixelDocument;
   zoom: number;
   showGrid: boolean;
   showSelection: boolean;
+  onPointerDown?: PixelCanvasPointerCallback;
+  onPointerMove?: PixelCanvasPointerCallback;
+  onPointerUp?: PixelCanvasPointerCallback;
 }
 
-export function PixelCanvas({ document, zoom, showGrid, showSelection }: PixelCanvasProps) {
+export function PixelCanvas({
+  document,
+  zoom,
+  showGrid,
+  showSelection,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+}: PixelCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const renderedPixels = useMemo(() => renderDocumentPixels(document), [document]);
+
+  function handlePointerEvent(
+    event: PointerEvent<HTMLCanvasElement>,
+    callback: PixelCanvasPointerCallback | undefined,
+  ): void {
+    if (!callback) {
+      return;
+    }
+
+    const pixel = clientToDocumentPixel(event, event.currentTarget.getBoundingClientRect(), {
+      width: document.width,
+      height: document.height,
+    });
+
+    if (!pixel) {
+      return;
+    }
+
+    callback(pixel, event);
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -59,6 +96,9 @@ export function PixelCanvas({ document, zoom, showGrid, showSelection }: PixelCa
       ref={canvasRef}
       className="pixel-canvas"
       aria-label={`${document.name} canvas`}
+      onPointerDown={(event) => handlePointerEvent(event, onPointerDown)}
+      onPointerMove={(event) => handlePointerEvent(event, onPointerMove)}
+      onPointerUp={(event) => handlePointerEvent(event, onPointerUp)}
       role="img"
     />
   );
