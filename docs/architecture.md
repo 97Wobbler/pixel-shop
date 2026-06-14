@@ -23,10 +23,13 @@ the intended direction for implementation.
 │   │   ├── floodFill.ts
 │   │   ├── history.ts
 │   │   ├── importImage.ts
+│   │   ├── layerCommands.ts
 │   │   ├── pixelCommands.ts
 │   │   ├── render.ts
 │   │   ├── sampleDocument.ts
-│   │   └── state.ts
+│   │   ├── state.ts
+│   │   ├── stroke.ts
+│   │   └── zoom.ts
 │   ├── main.tsx
 │   ├── styles.css
 │   └── vite-env.d.ts
@@ -83,6 +86,14 @@ the intended direction for implementation.
 - `src/editor/importImage.ts` defines the implemented local image import helper
   `importImageData`, which converts decoded browser `ImageData` into a new
   single-layer `PixelDocument` with copied RGBA pixel data.
+- `src/editor/layerCommands.ts` defines history-compatible layer helpers for
+  creating blank pixel layers, deleting the active pixel layer when allowed,
+  and toggling pixel layer visibility.
+- `src/editor/stroke.ts` defines hard-pixel stroke interpolation for continuous
+  pencil and eraser drags, deduplicating document pixels while preserving path
+  order.
+- `src/editor/zoom.ts` defines the supported zoom levels and wheel-step helper
+  used by both the selector and stage wheel input.
 - `src/editor/exportImage.ts` defines the implemented local image export helper
   `exportDocumentImage`, which renders a `PixelDocument` through
   `renderDocumentPixels` and serializes a temporary Canvas 2D surface to
@@ -90,19 +101,25 @@ the intended direction for implementation.
   interactive `PixelCanvas`, exported images exclude UI overlays such as the
   grid and selection preview.
 - `src/components/PixelCanvas.tsx` converts rendered pixels into Canvas 2D
-  `ImageData`, scales with image smoothing disabled, and overlays selection and
-  grid previews. It routes pointer events through `clientToDocumentPixel`.
+  `ImageData`, draws a UI-only checkerboard behind transparent document pixels,
+  scales with image smoothing disabled, and overlays selection and internal
+  grid previews. It routes pointer down, move, end, cancel, and lost-capture
+  events through `clientToDocumentPixel`.
 - `src/editor/sampleDocument.ts` provides a deterministic 32x32 sample document
   until new/open document flows exist.
 - `src/App.tsx` owns the current `EditorState`, applies direct UI-only updates
-  for tool, zoom, grid, and selection-preview controls, routes undo/redo through
-  `src/editor/history.ts`, uses `sampleDocumentColor` for the eyedropper, and
-  routes pencil, eraser, and bucket mutations through history-backed pixel patch
+  for available tool, zoom, grid, selection-preview, active-layer selection, and
+  current-color controls, routes undo/redo through `src/editor/history.ts`, uses
+  `sampleDocumentColor` for the eyedropper, and routes pencil, eraser, bucket,
+  add-layer, delete-layer, and visibility mutations through history-backed
   commands. It also owns local PNG file actions: selected PNG files are decoded
   to `ImageData` and passed to `importImageData`, while PNG downloads are created
   through `exportDocumentImage`.
-- Selection and move tool buttons and layer buttons are currently UI shell
-  controls only. Document mutations must enter through command-history commands
+- Selection and move tools remain pending and are disabled in the left tool rail
+  instead of acting like active no-op tools. Implemented layer basics are add,
+  active-layer selection, delete active layer, and show/hide. Layer rename,
+  reorder, opacity editing, merge, flatten, groups, masks, and blend-mode editing
+  remain pending. Document mutations must enter through command-history commands
   rather than direct `PixelDocument` writes from UI event handlers; whole-document
   image import creates a replacement document and resets editor history.
 
@@ -116,8 +133,9 @@ the intended direction for implementation.
   normal/multiply/screen/overlay blend modes, masks, clipping, adjustment
   layers, checkerboard transparency, zoom, pan, and optional pixel grid.
 - Tool engine: implemented helper path covers canvas coordinate conversion,
-  single-pixel pencil and eraser edits, rendered-color eyedropper sampling, and
-  active-layer paint-bucket flood fill. Mixing eyedropper, rectangular
+  continuous hard-pixel pencil and eraser strokes, rendered-color eyedropper
+  sampling, active-layer paint-bucket flood fill, and current-color updates from
+  the color input or used-color swatches. Mixing eyedropper, rectangular
   selection, magic-wand selection, move, copy, paste, invert selection, expand
   selection, and contract selection remain pending.
 - Command history: implemented in `src/editor/history.ts` as a generic command

@@ -553,8 +553,8 @@ tasks:
     blocked_by:
       - "T16"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -569,11 +569,11 @@ tasks:
       - "It does not claim selection or move tools are complete."
       - "Export overlay boundary remains accurate."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
+      started_at: "2026-06-14T23:40:21Z"
+      verified_at: "2026-06-14T23:40:57Z"
+      committed_at: "2026-06-14T23:41:00Z"
       worker_id: null
-      execution_plane: null
+      execution_plane: "manual"
       commit: null
   - id: "T18"
     name: "Update plan and todo after fixes"
