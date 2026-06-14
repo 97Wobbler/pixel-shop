@@ -237,14 +237,14 @@ function drawGrid(
   context.lineWidth = 1;
   context.strokeStyle = "rgba(255, 255, 255, 0.14)";
 
-  for (let x = 0; x <= width; x += 1) {
+  for (let x = 1; x < width; x += 1) {
     context.beginPath();
     context.moveTo(x * zoom + 0.5, 0);
     context.lineTo(x * zoom + 0.5, height * zoom);
     context.stroke();
   }
 
-  for (let y = 0; y <= height; y += 1) {
+  for (let y = 1; y < height; y += 1) {
     context.beginPath();
     context.moveTo(0, y * zoom + 0.5);
     context.lineTo(width * zoom, y * zoom + 0.5);
