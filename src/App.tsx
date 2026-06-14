@@ -32,6 +32,7 @@ import { exportDocumentImage } from "./editor/exportImage";
 import { createActiveLayerFloodFillPatch } from "./editor/floodFill";
 import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
 import { importImageData } from "./editor/importImage";
+import { createBlankPixelLayerCommand } from "./editor/layerCommands";
 import {
   applyPixelPatch,
   createActiveLayerPixelPatch,
@@ -124,6 +125,38 @@ function App() {
 
   function toggleSelectionPreview(): void {
     updateEditorState((current) => ({ ...current, showSelection: !current.showSelection }));
+  }
+
+  function handleAddLayer(): void {
+    updateEditorState((current) => {
+      const transition = execute(
+        current.history,
+        current.document,
+        createBlankPixelLayerCommand(current.document),
+      );
+
+      return {
+        ...current,
+        document: transition.state,
+        history: transition.history,
+      };
+    });
+  }
+
+  function setActiveLayer(layerId: string): void {
+    updateEditorState((current) => {
+      if (current.document.activeLayerId === layerId) {
+        return current;
+      }
+
+      return {
+        ...current,
+        document: {
+          ...current.document,
+          activeLayerId: layerId,
+        },
+      };
+    });
   }
 
   function handleStageWheel(event: WheelEvent<HTMLDivElement>): void {
@@ -509,7 +542,12 @@ function App() {
           <header className="panel-heading">
             <span><Layers size={17} /> Layers</span>
             <div className="panel-actions">
-              <button type="button" title="Add layer" aria-label="Add layer">
+              <button
+                type="button"
+                title="Add layer"
+                aria-label="Add layer"
+                onClick={handleAddLayer}
+              >
                 <Plus size={16} />
               </button>
               <button type="button" title="Delete layer" aria-label="Delete layer">
@@ -522,6 +560,7 @@ function App() {
               <button
                 className={`layer-row ${layer.id === document.activeLayerId ? "is-active" : ""}`}
                 key={layer.id}
+                onClick={() => setActiveLayer(layer.id)}
                 type="button"
               >
                 <Eye size={16} />
