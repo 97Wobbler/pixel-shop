@@ -1,0 +1,605 @@
+meta:
+  created: "2026-06-15"
+  spec_source: "사용자 실사용 피드백: drag drawing, layer add, wheel zoom, bucket boundary, eyedropper visibility, related no-op controls"
+  as_is: "The editor has core document, render, pixel patch, flood fill, import, export, and history helpers, but first-use interactions are shallow. Pencil and eraser only use pointer down. Wheel zoom is absent. Layer panel controls are mostly shell UI. Current color and eyedropper effects are hard to see. The stage checkerboard and grid boundary can make fill results look misaligned. Pending tools are clickable even when not implemented."
+  to_be: "The reported usability issues are fixed in small commits: continuous pencil and eraser strokes with interpolation, canvas wheel zoom, basic layer controls, visible color and eyedropper workflows, clearer canvas transparency and grid boundaries, and docs that record what was fixed and what remains pending."
+  human_gate_values:
+    null: "AI 단독 진행"
+    approve: "선행 AI 산출물을 기준으로 인간 승인 대기"
+    execute: "인간 직접 수행"
+  principles:
+    - "Committed document mutations should preserve history behavior."
+    - "Pending selection and move tools remain out of scope for this tranche."
+    - "Visual overlays must not change exported image pixels."
+  run_policy:
+    execution_plane: "native_subagent"
+    commit_policy: "one_task_one_commit"
+    completion_teardown: true
+invariants:
+  -
+    id: "I01"
+    description: "Canvas pixel mapping remains bounded and integer based at every zoom level."
+  -
+    id: "I02"
+    description: "Pencil, eraser, layer, and visibility mutations remain compatible with command history."
+  -
+    id: "I03"
+    description: "Controls that are not implemented must not appear as broken active controls."
+surfaces:
+  -
+    id: "S01"
+    name: "Canvas input adapter"
+    paths:
+      - "src/components/PixelCanvas.tsx"
+  -
+    id: "S02"
+    name: "App interaction wiring"
+    paths:
+      - "src/App.tsx"
+  -
+    id: "S03"
+    name: "Pure editor helpers"
+    paths:
+      - "src/editor/"
+  -
+    id: "S04"
+    name: "Editor styling"
+    paths:
+      - "src/styles.css"
+  -
+    id: "S05"
+    name: "Waypoint docs"
+    paths:
+      - "docs/architecture.md"
+      - "docs/plan.md"
+      - "docs/todo.md"
+      - "docs/workbench/"
+criteria_map:
+  -
+    id: "C01"
+    criterion: "Pencil and eraser drag create continuous strokes without gaps."
+    tasks:
+      - "T01"
+      - "T02"
+      - "T03"
+      - "T04"
+  -
+    id: "C02"
+    criterion: "Wheel zoom changes the existing zoom state and clamps to supported levels."
+    tasks:
+      - "T05"
+      - "T06"
+  -
+    id: "C03"
+    criterion: "Layer add, delete, selection, and visibility controls no longer behave as no-op UI."
+    tasks:
+      - "T07"
+      - "T08"
+      - "T09"
+      - "T10"
+      - "T11"
+  -
+    id: "C04"
+    criterion: "Current color and eyedropper state are visible and usable."
+    tasks:
+      - "T12"
+      - "T13"
+  -
+    id: "C05"
+    criterion: "Canvas transparency and grid boundaries are visually clear without affecting exports."
+    tasks:
+      - "T14"
+      - "T15"
+  -
+    id: "C06"
+    criterion: "Docs capture the usability feedback, fixes, validation, and remaining gaps."
+    tasks:
+      - "T16"
+      - "T17"
+      - "T18"
+not_assessed:
+  -
+    id: "NA01"
+    description: "Rectangle selection, magic wand, move, copy, paste, and other selection workflows remain pending."
+  -
+    id: "NA02"
+    description: "If the in-app Browser instance remains unavailable, visual verification is recorded as a gap rather than blocking local tests and build."
+tasks:
+  - id: "T01"
+    name: "Add stroke path helper"
+    blocked_by: []
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/stroke.ts"
+      - "src/editor/stroke.test.ts"
+    spec: |
+      Create a pure helper for hard pixel stroke paths.
+      - Add `src/editor/stroke.ts` with integer line interpolation between document pixels.
+      - Deduplicate coordinates while preserving first-seen order.
+      - Add Vitest cases for horizontal, vertical, diagonal, steep, reversed, repeated, and duplicate inputs.
+    verify_checks:
+      - "Stroke output is contiguous for diagonal and fast movement."
+      - "Duplicate inputs do not duplicate output pixels."
+      - "Focused stroke tests pass."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T02"
+    name: "Add canvas pointer lifecycle callbacks"
+    blocked_by: []
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/components/PixelCanvas.tsx"
+    spec: |
+      Improve `PixelCanvas` as an input adapter only.
+      - Capture active pointers on pointer down and release them when the pointer ends.
+      - Expose pointer move, pointer end, and pointer cancel callbacks using bounded document pixels when available.
+      - Keep rendering and coordinate conversion behavior unchanged.
+    verify_checks:
+      - "Existing canvas rendering still compiles."
+      - "Pointer callbacks still use `clientToDocumentPixel`."
+      - "There is a cancel path for interrupted strokes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T03"
+    name: "Wire pencil drag strokes"
+    blocked_by:
+      - "T01"
+      - "T02"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Wire continuous pencil strokes in `src/App.tsx`.
+      - Use the stroke helper for pencil pointer movement.
+      - Update the document while dragging.
+      - Commit one history command when the pencil stroke ends.
+    verify_checks:
+      - "Pencil drag paints more than the initial pixel."
+      - "Undo removes a completed pencil stroke as one command."
+      - "Bucket and eyedropper still behave as click tools."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T04"
+    name: "Wire eraser drag strokes"
+    blocked_by:
+      - "T03"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Extend continuous stroke behavior to eraser in `src/App.tsx`.
+      - Reuse the pencil stroke path and history grouping mechanism.
+      - Apply transparent pixels for eraser strokes.
+      - Keep pencil behavior from T03 intact.
+    verify_checks:
+      - "Eraser drag clears more than the initial pixel."
+      - "Undo removes a completed eraser stroke as one command."
+      - "Pencil drag still works after the eraser change."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T05"
+    name: "Add zoom step helper"
+    blocked_by: []
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/zoom.ts"
+      - "src/editor/zoom.test.ts"
+    spec: |
+      Add a pure helper for supported zoom stepping.
+      - Create `src/editor/zoom.ts` with a function that maps current zoom plus wheel delta to a supported zoom level.
+      - Clamp at the minimum and maximum supported level.
+      - Add Vitest coverage for zooming in, zooming out, and clamping.
+    verify_checks:
+      - "Zoom helper handles positive and negative wheel deltas."
+      - "Zoom helper clamps to supported levels."
+      - "Focused zoom tests pass."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T06"
+    name: "Wire wheel zoom event"
+    blocked_by:
+      - "T02"
+      - "T04"
+      - "T05"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Connect wheel input to the existing zoom state in `src/App.tsx`.
+      - Change zoom when the wheel is used over the canvas.
+      - Keep the top bar zoom selector synchronized.
+      - Prevent default scrolling only when canvas zoom changes.
+    verify_checks:
+      - "Wheel changes the same zoom value shown in the selector."
+      - "Zoom stays inside supported levels."
+      - "Existing selector zoom still works."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T07"
+    name: "Add layer creation command"
+    blocked_by: []
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/layerCommands.ts"
+      - "src/editor/layerCommands.test.ts"
+    spec: |
+      Start a layer command helper module with layer creation.
+      - Add `src/editor/layerCommands.ts` with a history command for creating a blank pixel layer.
+      - New layers match document dimensions and become active.
+      - Add tests for creation and history undo and redo.
+    verify_checks:
+      - "New layer pixels are transparent and correctly sized."
+      - "The added layer becomes active."
+      - "Undo and redo restore layer creation."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T08"
+    name: "Add layer deletion command"
+    blocked_by:
+      - "T07"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/layerCommands.ts"
+      - "src/editor/layerCommands.test.ts"
+    spec: |
+      Extend layer command helpers with active layer deletion.
+      - Add a command or helper that deletes the active pixel layer when another layer remains.
+      - Return null for invalid deletion instead of throwing in normal UI flow.
+      - Add tests for delete, active layer fallback, and single-layer guard.
+    verify_checks:
+      - "Deleting active layer chooses a valid remaining active layer."
+      - "Single-layer deletion is guarded."
+      - "Undo and redo restore deletion behavior."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T09"
+    name: "Add layer visibility command"
+    blocked_by:
+      - "T07"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/layerCommands.ts"
+      - "src/editor/layerCommands.test.ts"
+    spec: |
+      Extend layer command helpers with visibility toggling.
+      - Add a command or helper that toggles a pixel layer visible flag by id.
+      - Preserve active layer id unless the helper already has a documented reason to change it.
+      - Add tests for toggle and history undo and redo.
+    verify_checks:
+      - "Visibility toggle targets the requested layer."
+      - "Active layer id remains stable."
+      - "Undo and redo restore visibility state."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T10"
+    name: "Wire layer add and selection"
+    blocked_by:
+      - "T07"
+      - "T06"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Wire layer creation and active selection in `src/App.tsx`.
+      - Add layer button should execute the creation command through history.
+      - Clicking a layer row should make that layer active.
+      - Keep layer active visual state accurate.
+    verify_checks:
+      - "Add layer increases layer count and activates the new layer."
+      - "Layer row click changes the active layer."
+      - "No pending selection or move feature is implemented here."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T11"
+    name: "Wire layer delete and visibility"
+    blocked_by:
+      - "T08"
+      - "T09"
+      - "T10"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Wire layer delete and visibility controls in `src/App.tsx`.
+      - Delete button should execute active layer deletion when allowed.
+      - Visibility button should execute the visibility toggle command for that row.
+      - Disable or safely no-op controls when the command helper returns null.
+    verify_checks:
+      - "Delete is unavailable or safe with one layer."
+      - "Visibility control is no longer decorative."
+      - "Layer mutations participate in history."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T12"
+    name: "Add visible current color control"
+    blocked_by:
+      - "T11"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+      - "src/styles.css"
+    spec: |
+      Make current color directly visible and editable.
+      - Add a compact current color input in the existing color or status panel.
+      - Updating the control changes `currentColor`.
+      - Keep the existing current color hex display coherent with the control.
+    verify_checks:
+      - "Current color can be changed from the UI."
+      - "Pencil and bucket use the changed color."
+      - "The color display matches the selected value."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T13"
+    name: "Wire swatches and pending tool state"
+    blocked_by:
+      - "T12"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+      - "src/styles.css"
+    spec: |
+      Improve color swatches and unavailable tool affordances.
+      - Used color swatches should set `currentColor` when clicked.
+      - Eyedropper sampling an opaque pixel should visibly update the current color control.
+      - Selection and move tools should be disabled or clearly unavailable in this tranche.
+    verify_checks:
+      - "Swatch click updates current color."
+      - "Eyedropper result is visible in the current color UI."
+      - "Unimplemented tools no longer look broken."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T14"
+    name: "Render checkerboard inside canvas"
+    blocked_by:
+      - "T02"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/components/PixelCanvas.tsx"
+    spec: |
+      Render document transparency inside the canvas.
+      - Draw a checkerboard background before drawing rendered document pixels.
+      - Keep checkerboard as UI-only canvas rendering.
+      - Do not change export helpers or document pixel data.
+    verify_checks:
+      - "Transparent document pixels show checkerboard inside the canvas."
+      - "Opaque document pixels cover the checkerboard."
+      - "Export code remains untouched."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T15"
+    name: "Clarify stage and grid styling"
+    blocked_by:
+      - "T13"
+      - "T14"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "fix"
+    estimated_size: "S"
+    output:
+      - "src/components/PixelCanvas.tsx"
+      - "src/styles.css"
+    spec: |
+      Clarify the visual boundary between document, grid, and stage.
+      - Make stage padding visually distinct from document transparency.
+      - Adjust grid drawing so the outer edge does not read as unfilled document pixels.
+      - Keep high-zoom grid visibility useful.
+    verify_checks:
+      - "Canvas edge and stage padding are visually distinct."
+      - "Grid no longer creates an apparent unfilled border after bucket fill."
+      - "No document pixel data is changed."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T16"
+    name: "Record usability feedback note"
+    blocked_by:
+      - "T15"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/workbench/2026-06-15-usability-feedback.md"
+    spec: |
+      Create a concise workbench note for the reported usability issues.
+      - Summarize the user feedback from 2026-06-15.
+      - Mark what was fixed in this tranche and what remains deferred.
+      - Keep it evidence, not live policy.
+    verify_checks:
+      - "Workbench note captures the feedback accurately."
+      - "Deferred selection and move work remains explicit."
+      - "The note does not override live docs."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T17"
+    name: "Update architecture after fixes"
+    blocked_by:
+      - "T16"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/architecture.md"
+    spec: |
+      Update architecture to match implemented usability fixes.
+      - Describe continuous stroke input and canvas pointer lifecycle.
+      - Describe layer command helpers and current color UI if implemented.
+      - Describe UI-only checkerboard and grid behavior without claiming export overlays.
+    verify_checks:
+      - "Architecture reflects current code paths."
+      - "It does not claim selection or move tools are complete."
+      - "Export overlay boundary remains accurate."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T18"
+    name: "Update plan and todo after fixes"
+    blocked_by:
+      - "T17"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/plan.md"
+      - "docs/todo.md"
+    spec: |
+      Update roadmap and short queue after this tranche.
+      - Mark only implemented usability fixes as done or corrected.
+      - Keep selection, move, project files, and advanced layer work pending.
+      - Record validation commands and any browser visual verification gap.
+    verify_checks:
+      - "Plan and todo distinguish fixed items from pending MVP work."
+      - "Validation notes are current."
+      - "Known visual verification gaps are explicit if applicable."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
