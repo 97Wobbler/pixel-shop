@@ -19,8 +19,10 @@ the intended direction for implementation.
 │   │   ├── colorSampling.ts
 │   │   ├── coordinates.ts
 │   │   ├── document.ts
+│   │   ├── exportImage.ts
 │   │   ├── floodFill.ts
 │   │   ├── history.ts
+│   │   ├── importImage.ts
 │   │   ├── pixelCommands.ts
 │   │   ├── render.ts
 │   │   ├── sampleDocument.ts
@@ -78,6 +80,15 @@ the intended direction for implementation.
 - `src/editor/floodFill.ts` defines the flood fill helper
   `createActiveLayerFloodFillPatch`, which creates a four-way contiguous
   active-layer `PixelPatch` for paint-bucket fills.
+- `src/editor/importImage.ts` defines the implemented local image import helper
+  `importImageData`, which converts decoded browser `ImageData` into a new
+  single-layer `PixelDocument` with copied RGBA pixel data.
+- `src/editor/exportImage.ts` defines the implemented local image export helper
+  `exportDocumentImage`, which renders a `PixelDocument` through
+  `renderDocumentPixels` and serializes a temporary Canvas 2D surface to
+  PNG/WebP. Because export reads committed document pixels rather than the
+  interactive `PixelCanvas`, exported images exclude UI overlays such as the
+  grid and selection preview.
 - `src/components/PixelCanvas.tsx` converts rendered pixels into Canvas 2D
   `ImageData`, scales with image smoothing disabled, and overlays selection and
   grid previews. It routes pointer events through `clientToDocumentPixel`.
@@ -87,11 +98,13 @@ the intended direction for implementation.
   for tool, zoom, grid, and selection-preview controls, routes undo/redo through
   `src/editor/history.ts`, uses `sampleDocumentColor` for the eyedropper, and
   routes pencil, eraser, and bucket mutations through history-backed pixel patch
-  commands.
+  commands. It also owns local PNG file actions: selected PNG files are decoded
+  to `ImageData` and passed to `importImageData`, while PNG downloads are created
+  through `exportDocumentImage`.
 - Selection and move tool buttons and layer buttons are currently UI shell
-  controls only. Image I/O completion remains outside this tool-module
-  architecture update. Document mutations must enter through command-history
-  commands rather than direct `PixelDocument` writes from UI event handlers.
+  controls only. Document mutations must enter through command-history commands
+  rather than direct `PixelDocument` writes from UI event handlers; whole-document
+  image import creates a replacement document and resets editor history.
 
 ## Major Components
 
@@ -113,9 +126,14 @@ the intended direction for implementation.
 - Image processing: hue/saturation, brightness/contrast, posterize, indexed
   color, quantization, and dithering. These should support preview-before-apply
   and later adjustment-layer execution.
-- Project I/O: a versioned project package, expected to contain a manifest and
-  layer image assets. Exact extension and serialization details remain open, but
-  the format must be migration-friendly.
+- Local image I/O: implemented import opens a PNG as a new single-layer document
+  from decoded `ImageData`; implemented export writes flattened rendered output
+  through `exportDocumentImage`. Exported PNG/WebP images preserve rendered
+  document output only and exclude editor UI overlays.
+- Project I/O: project file save/load remains pending. A future versioned
+  project package is expected to contain a manifest and layer image assets.
+  Exact extension and serialization details remain open, but the format must be
+  migration-friendly.
 - UI shell: Photoshop-like layout with left tools, top tool options, central
   canvas, and right-side panels. Early layout can be fixed; later versions can
   add tabs, collapsible panels, docking, and workspaces.
@@ -133,8 +151,9 @@ the intended direction for implementation.
   later without changing file semantics.
 - Keep color-reduction algorithms behind a processing boundary so the first
   implementation can start simple and improve without changing tool workflows.
-- Keep project files distinct from export files. Project files preserve editing
-  state; PNG/WebP exports preserve rendered output.
+- Keep project files distinct from export files. Future project files preserve
+  editing state; current PNG/WebP exports preserve flattened rendered output
+  without UI overlays.
 - Treat reports in `docs/workbench/` as evidence only until promoted by
   `docs/vision.md`, `docs/plan.md`, `docs/architecture.md`, or
   `docs/decisions.md`.

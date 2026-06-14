@@ -698,8 +698,8 @@ tasks:
       - "T18"
       - "T20"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -714,11 +714,11 @@ tasks:
       - "Import and export helpers are described accurately."
       - "Project file format remains pending."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:23:14Z"
+      verified_at: "2026-06-14T13:25:24Z"
+      committed_at: "2026-06-14T13:25:34Z"
+      worker_id: "019ec64d-3998-7233-8505-863d60dbe604"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T22"
     name: "Update roadmap plan doc"
