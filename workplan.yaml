@@ -109,8 +109,8 @@ tasks:
     name: "Add stroke path helper"
     blocked_by: []
     human_gate: null
-    done: false
-    status: "started"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -127,9 +127,9 @@ tasks:
       - "Focused stroke tests pass."
     lifecycle:
       started_at: "2026-06-14T22:58:58Z"
-      verified_at: null
-      committed_at: null
-      worker_id: null
+      verified_at: "2026-06-14T23:02:50Z"
+      committed_at: "2026-06-14T23:02:54Z"
+      worker_id: "019ec85b-f126-7fd3-8c1e-88361d11bd78"
       execution_plane: "native_subagent"
       commit: null
   - id: "T02"
