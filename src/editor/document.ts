@@ -60,6 +60,50 @@ export interface UsedColor {
   count: number;
 }
 
+export interface CreateBlankDocumentOptions {
+  id?: string;
+  name?: string;
+  width: number;
+  height: number;
+  layerId?: string;
+  layerName?: string;
+  metadata?: Partial<DocumentMetadata>;
+}
+
+export function createBlankDocument(options: CreateBlankDocumentOptions): PixelDocument {
+  assertValidDimension(options.width, "width");
+  assertValidDimension(options.height, "height");
+
+  const createdAt = options.metadata?.createdAt ?? new Date().toISOString();
+  const updatedAt = options.metadata?.updatedAt ?? createdAt;
+  const documentId = options.id ?? `doc-${createdAt}`;
+  const layer: PixelLayer = {
+    id: options.layerId ?? `${documentId}-layer-1`,
+    name: options.layerName ?? "Layer 1",
+    kind: "pixel",
+    visible: true,
+    opacity: 1,
+    blendMode: "normal",
+    locked: false,
+    pixels: createPixelBuffer(options.width, options.height),
+  };
+
+  return {
+    id: documentId,
+    name: options.name ?? `Untitled ${options.width}x${options.height}`,
+    width: options.width,
+    height: options.height,
+    layers: [layer],
+    activeLayerId: layer.id,
+    selection: null,
+    metadata: {
+      createdAt,
+      updatedAt,
+      colorProfile: options.metadata?.colorProfile ?? "srgb",
+    },
+  };
+}
+
 export function createPixelBuffer(width: number, height: number): Uint8ClampedArray {
   return new Uint8ClampedArray(width * height * 4);
 }
@@ -148,4 +192,10 @@ export function rgbToHex(red: number, green: number, blue: number): string {
 
 function toHex(value: number): string {
   return Math.max(0, Math.min(255, value)).toString(16).padStart(2, "0");
+}
+
+function assertValidDimension(value: number, name: string): void {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new RangeError(`Document ${name} must be a positive integer.`);
+  }
 }
