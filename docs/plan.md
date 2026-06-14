@@ -56,10 +56,13 @@ This is the live roadmap and active work queue.
 |---|---|
 | Choose the initial web stack and rendering approach. | Done: Vite + React + TypeScript, Canvas 2D + `ImageData`. |
 | Scaffold the browser app. | Done: root Vite app with fixed editor shell. |
-| Implement the document model and canvas renderer. | Started: initial TypeScript model, sample document, layer compositing, grid, and selection preview exist. |
-| Implement PNG import and PNG/WebP export. | Pending |
-| Implement hard pencil, eraser, eyedropper, paint bucket, zoom, pan, grid toggle, and checkerboard. | Pending |
-| Implement command history for tool operations. | Pending |
+| Implement the document model and canvas renderer. | Done: document factory, TypeScript model, active-layer rendering, layer compositing, grid, and selection preview exist. |
+| Implement PNG import and PNG/WebP export. | Done |
+| Wire canvas pointer callbacks and hard pencil, eraser, eyedropper, and paint bucket tools. | Done: tool state is wired through editor state and command history. |
+| Wire zoom and grid toggle controls. | Done: fixed zoom levels and grid visibility are controlled from the top bar. |
+| Implement pan and checkerboard transparency display. | Pending |
+| Implement command history core for tool operations. | Done: command history boundary and editor state wiring exist for mutating tools. |
+| Expand history panel behavior beyond the basic command list. | Pending |
 | Implement rectangle and magic-wand selections. | Pending |
 | Implement layer stack basics. | Pending |
 | Draft the project-file manifest format before implementing save/load. | Pending |
