@@ -35,7 +35,6 @@ import { importImageData } from "./editor/importImage";
 import {
   applyPixelPatch,
   createActiveLayerPixelPatch,
-  createActiveLayerPixelPatchCommand,
   createPixelPatchCommand,
   type PixelPatchUpdate,
   type Rgba,
@@ -69,8 +68,9 @@ interface PixelToolEdit {
   readonly rgba: Rgba;
 }
 
-interface ActivePencilStroke {
+interface ActivePixelToolStroke {
   readonly pointerId: number;
+  readonly label: string;
   readonly baseDocument: PixelDocument;
   readonly coordinates: readonly StrokeCoordinate[];
   readonly rgba: Rgba;
@@ -79,7 +79,7 @@ interface ActivePencilStroke {
 function App() {
   const [editorState, setEditorState] = useState<EditorState>(createStartupEditorState);
   const editorStateRef = useRef(editorState);
-  const activePencilStrokeRef = useRef<ActivePencilStroke | null>(null);
+  const activePixelToolStrokeRef = useRef<ActivePixelToolStroke | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -165,8 +165,8 @@ function App() {
   ): void {
     const current = editorStateRef.current;
 
-    if (current.activeTool === "pencil") {
-      beginPencilStroke(pixel, event.pointerId, current);
+    if (current.activeTool === "pencil" || current.activeTool === "eraser") {
+      beginPixelToolStroke(pixel, event.pointerId, current);
       return;
     }
 
@@ -209,31 +209,7 @@ function App() {
         };
       }
 
-      const edit = createPixelToolEdit(current);
-
-      if (edit === null) {
-        return current;
-      }
-
-      const command = createActiveLayerPixelPatchCommand(current.document, edit.label, [
-        {
-          x: pixel.x,
-          y: pixel.y,
-          rgba: edit.rgba,
-        },
-      ]);
-
-      if (command === null) {
-        return current;
-      }
-
-      const transition = execute(current.history, current.document, command);
-
-      return {
-        ...current,
-        document: transition.state,
-        history: transition.history,
-      };
+      return current;
     });
   }
 
@@ -241,58 +217,58 @@ function App() {
     pixel: StrokeCoordinate,
     event: PointerEvent<HTMLCanvasElement>,
   ): void {
-    const stroke = activePencilStrokeRef.current;
+    const stroke = activePixelToolStrokeRef.current;
 
     if (stroke === null || stroke.pointerId !== event.pointerId) {
       return;
     }
 
-    const nextStroke = appendPencilStrokeCoordinate(stroke, pixel);
+    const nextStroke = appendPixelToolStrokeCoordinate(stroke, pixel);
 
     if (nextStroke === stroke) {
       return;
     }
 
-    activePencilStrokeRef.current = nextStroke;
-    updateEditorState((current) => previewPencilStroke(current, nextStroke));
+    activePixelToolStrokeRef.current = nextStroke;
+    updateEditorState((current) => previewPixelToolStroke(current, nextStroke));
   }
 
   function handleCanvasPointerEnd(
     pixel: StrokeCoordinate | null,
     event: PointerEvent<HTMLCanvasElement>,
   ): void {
-    const stroke = activePencilStrokeRef.current;
+    const stroke = activePixelToolStrokeRef.current;
 
     if (stroke === null || stroke.pointerId !== event.pointerId) {
       return;
     }
 
-    const finishedStroke = pixel === null ? stroke : appendPencilStrokeCoordinate(stroke, pixel);
+    const finishedStroke = pixel === null ? stroke : appendPixelToolStrokeCoordinate(stroke, pixel);
 
-    activePencilStrokeRef.current = null;
-    updateEditorState((current) => commitPencilStroke(current, finishedStroke));
+    activePixelToolStrokeRef.current = null;
+    updateEditorState((current) => commitPixelToolStroke(current, finishedStroke));
   }
 
   function handleCanvasPointerCancel(
     _pixel: StrokeCoordinate | null,
     event: PointerEvent<HTMLCanvasElement>,
   ): void {
-    const stroke = activePencilStrokeRef.current;
+    const stroke = activePixelToolStrokeRef.current;
 
     if (stroke === null || stroke.pointerId !== event.pointerId) {
       return;
     }
 
-    activePencilStrokeRef.current = null;
-    updateEditorState((current) => rollbackPencilStroke(current, stroke));
+    activePixelToolStrokeRef.current = null;
+    updateEditorState((current) => rollbackPixelToolStroke(current, stroke));
   }
 
-  function beginPencilStroke(
+  function beginPixelToolStroke(
     pixel: StrokeCoordinate,
     pointerId: number,
     current: EditorState,
   ): void {
-    if (activePencilStrokeRef.current !== null) {
+    if (activePixelToolStrokeRef.current !== null) {
       return;
     }
 
@@ -302,15 +278,16 @@ function App() {
       return;
     }
 
-    const stroke: ActivePencilStroke = {
+    const stroke: ActivePixelToolStroke = {
       pointerId,
+      label: edit.label,
       baseDocument: current.document,
       coordinates: [pixel],
       rgba: edit.rgba,
     };
 
-    activePencilStrokeRef.current = stroke;
-    updateEditorState((current) => previewPencilStroke(current, stroke));
+    activePixelToolStrokeRef.current = stroke;
+    updateEditorState((current) => previewPixelToolStroke(current, stroke));
   }
 
   function openImportPicker(): void {
@@ -338,7 +315,7 @@ function App() {
       const imageData = await decodePngFile(file);
       const importedDocument = importImageData(imageData, createImportedDocumentName(file.name));
 
-      activePencilStrokeRef.current = null;
+      activePixelToolStrokeRef.current = null;
       updateEditorState((current) =>
         createInitialEditorState({
           document: importedDocument,
@@ -609,10 +586,10 @@ function createPixelToolEdit(editorState: EditorState): PixelToolEdit | null {
   return null;
 }
 
-function appendPencilStrokeCoordinate(
-  stroke: ActivePencilStroke,
+function appendPixelToolStrokeCoordinate(
+  stroke: ActivePixelToolStroke,
   coordinate: StrokeCoordinate,
-): ActivePencilStroke {
+): ActivePixelToolStroke {
   const previousCoordinate = stroke.coordinates.at(-1);
 
   if (
@@ -629,11 +606,11 @@ function appendPencilStrokeCoordinate(
   };
 }
 
-function previewPencilStroke(
+function previewPixelToolStroke(
   editorState: EditorState,
-  stroke: ActivePencilStroke,
+  stroke: ActivePixelToolStroke,
 ): EditorState {
-  const document = applyPencilStrokeToBaseDocument(stroke);
+  const document = applyPixelToolStrokeToBaseDocument(stroke);
 
   if (editorState.document === document) {
     return editorState;
@@ -645,21 +622,21 @@ function previewPencilStroke(
   };
 }
 
-function commitPencilStroke(
+function commitPixelToolStroke(
   editorState: EditorState,
-  stroke: ActivePencilStroke,
+  stroke: ActivePixelToolStroke,
 ): EditorState {
-  const updates = createPencilStrokeUpdates(stroke);
+  const updates = createPixelToolStrokeUpdates(stroke);
   const patch = createActiveLayerPixelPatch(stroke.baseDocument, updates);
 
   if (patch.changes.length === 0) {
-    return rollbackPencilStroke(editorState, stroke);
+    return rollbackPixelToolStroke(editorState, stroke);
   }
 
   const transition = execute(
     editorState.history,
     editorState.document,
-    createPixelPatchCommand("Pencil", patch),
+    createPixelPatchCommand(stroke.label, patch),
   );
 
   return {
@@ -669,9 +646,9 @@ function commitPencilStroke(
   };
 }
 
-function rollbackPencilStroke(
+function rollbackPixelToolStroke(
   editorState: EditorState,
-  stroke: ActivePencilStroke,
+  stroke: ActivePixelToolStroke,
 ): EditorState {
   if (editorState.document === stroke.baseDocument) {
     return editorState;
@@ -683,8 +660,8 @@ function rollbackPencilStroke(
   };
 }
 
-function applyPencilStrokeToBaseDocument(stroke: ActivePencilStroke): PixelDocument {
-  const updates = createPencilStrokeUpdates(stroke);
+function applyPixelToolStrokeToBaseDocument(stroke: ActivePixelToolStroke): PixelDocument {
+  const updates = createPixelToolStrokeUpdates(stroke);
   const patch = createActiveLayerPixelPatch(stroke.baseDocument, updates);
 
   if (patch.changes.length === 0) {
@@ -694,7 +671,7 @@ function applyPencilStrokeToBaseDocument(stroke: ActivePencilStroke): PixelDocum
   return applyPixelPatch(stroke.baseDocument, patch, "after");
 }
 
-function createPencilStrokeUpdates(stroke: ActivePencilStroke): PixelPatchUpdate[] {
+function createPixelToolStrokeUpdates(stroke: ActivePixelToolStroke): PixelPatchUpdate[] {
   return createHardPixelStrokePath(stroke.coordinates).map((coordinate) => ({
     x: coordinate.x,
     y: coordinate.y,
