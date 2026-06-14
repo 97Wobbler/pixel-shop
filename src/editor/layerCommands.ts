@@ -15,6 +15,10 @@ export interface CreateDeleteActivePixelLayerCommandOptions {
   readonly label?: string;
 }
 
+export interface CreateTogglePixelLayerVisibilityCommandOptions {
+  readonly label?: string;
+}
+
 export function createBlankPixelLayer(
   document: PixelDocument,
   options: CreateBlankPixelLayerOptions = {},
@@ -88,6 +92,40 @@ export function createDeleteActivePixelLayerCommand(
   };
 }
 
+export function createTogglePixelLayerVisibilityCommand(
+  document: PixelDocument,
+  layerId: string,
+  options: CreateTogglePixelLayerVisibilityCommandOptions = {},
+): Command<PixelDocument> | null {
+  const targetLayer = findPixelLayerLocation(document.layers, layerId);
+
+  if (targetLayer === null) {
+    return null;
+  }
+
+  const previousVisible = targetLayer.layer.visible;
+  const nextVisible = !previousVisible;
+
+  return {
+    label: options.label ?? "Toggle layer visibility",
+    apply: (currentDocument) => setPixelLayerVisibility(
+      currentDocument,
+      layerId,
+      nextVisible,
+    ),
+    undo: (currentDocument) => setPixelLayerVisibility(
+      currentDocument,
+      layerId,
+      previousVisible,
+    ),
+    redo: (currentDocument) => setPixelLayerVisibility(
+      currentDocument,
+      layerId,
+      nextVisible,
+    ),
+  };
+}
+
 function addLayer(document: PixelDocument, layer: PixelLayer): PixelDocument {
   if (hasLayerNode(document.layers, layer.id)) {
     throw new Error(`Cannot add layer: layer "${layer.id}" already exists.`);
@@ -135,6 +173,23 @@ function restorePixelLayer(
     ...document,
     layers: insertLayerAtPath(document.layers, layer, path),
     activeLayerId: layer.id,
+  };
+}
+
+function setPixelLayerVisibility(
+  document: PixelDocument,
+  layerId: string,
+  visible: boolean,
+): PixelDocument {
+  const update = updatePixelLayerVisibility(document.layers, layerId, visible);
+
+  if (!update.updated) {
+    throw new Error(`Cannot set layer visibility: layer "${layerId}" was not found.`);
+  }
+
+  return {
+    ...document,
+    layers: update.layers,
   };
 }
 
@@ -202,6 +257,11 @@ interface PixelLayerRemoval {
   readonly removed: boolean;
 }
 
+interface PixelLayerVisibilityUpdate {
+  readonly layers: LayerNode[];
+  readonly updated: boolean;
+}
+
 function removePixelLayer(
   layers: readonly LayerNode[],
   layerId: string,
@@ -238,6 +298,48 @@ function removePixelLayer(
   return {
     layers: removed ? nextLayers : [...layers],
     removed,
+  };
+}
+
+function updatePixelLayerVisibility(
+  layers: readonly LayerNode[],
+  layerId: string,
+  visible: boolean,
+): PixelLayerVisibilityUpdate {
+  let updated = false;
+  const nextLayers = layers.map((layer) => {
+    if (layer.id === layerId) {
+      if (layer.kind !== "pixel") {
+        throw new Error(`Cannot set layer visibility: layer "${layerId}" is not a pixel layer.`);
+      }
+
+      updated = true;
+
+      return {
+        ...layer,
+        visible,
+      };
+    }
+
+    if (layer.kind === "group") {
+      const nestedUpdate = updatePixelLayerVisibility(layer.children, layerId, visible);
+
+      if (nestedUpdate.updated) {
+        updated = true;
+
+        return {
+          ...layer,
+          children: nestedUpdate.layers,
+        };
+      }
+    }
+
+    return layer;
+  });
+
+  return {
+    layers: updated ? nextLayers : [...layers],
+    updated,
   };
 }
 

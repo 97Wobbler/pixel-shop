@@ -7,6 +7,7 @@ import {
   createBlankPixelLayer,
   createBlankPixelLayerCommand,
   createDeleteActivePixelLayerCommand,
+  createTogglePixelLayerVisibilityCommand,
 } from "./layerCommands";
 
 function createLayer(id: string, width: number, height: number): PixelLayer {
@@ -136,6 +137,48 @@ describe("layer commands", () => {
     expect(Array.from(getPixelLayer(redone.state, "new-layer").pixels)).toEqual(
       new Array(document.width * document.height * 4).fill(0),
     );
+  });
+
+  it("toggles the requested pixel layer visibility without changing the active layer", () => {
+    const background = createLayer("background", 2, 1);
+    const foreground = createLayer("foreground", 2, 1);
+    const document = createDocumentWithLayers(2, 1, [background, foreground], "foreground");
+    const command = createTogglePixelLayerVisibilityCommand(document, "background");
+
+    if (command === null) {
+      throw new Error("Expected a visibility toggle command.");
+    }
+
+    const executed = execute(createHistory<PixelDocument>(), document, command);
+
+    expect(command.label).toBe("Toggle layer visibility");
+    expect(executed.state).not.toBe(document);
+    expect(getPixelLayer(executed.state, "background").visible).toBe(false);
+    expect(getPixelLayer(executed.state, "foreground").visible).toBe(true);
+    expect(executed.state.activeLayerId).toBe("foreground");
+    expect(getPixelLayer(document, "background").visible).toBe(true);
+  });
+
+  it("undoes and redoes layer visibility through command history", () => {
+    const background = createLayer("background", 2, 1);
+    const foreground = createLayer("foreground", 2, 1);
+    const document = createDocumentWithLayers(2, 1, [background, foreground], "foreground");
+    const command = createTogglePixelLayerVisibilityCommand(document, "background");
+
+    if (command === null) {
+      throw new Error("Expected a visibility toggle command.");
+    }
+
+    const executed = execute(createHistory<PixelDocument>(), document, command);
+    const undone = undo(executed.history, executed.state);
+    const redone = redo(undone.history, undone.state);
+
+    expect(getPixelLayer(executed.state, "background").visible).toBe(false);
+    expect(executed.state.activeLayerId).toBe("foreground");
+    expect(getPixelLayer(undone.state, "background").visible).toBe(true);
+    expect(undone.state.activeLayerId).toBe("foreground");
+    expect(getPixelLayer(redone.state, "background").visible).toBe(false);
+    expect(redone.state.activeLayerId).toBe("foreground");
   });
 
   it("deletes the active pixel layer through command history", () => {
