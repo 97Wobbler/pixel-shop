@@ -6,6 +6,7 @@ import { createHistory, execute, redo, undo } from "./history";
 import {
   createBlankPixelLayer,
   createBlankPixelLayerCommand,
+  createDeleteActivePixelLayerCommand,
 } from "./layerCommands";
 
 function createLayer(id: string, width: number, height: number): PixelLayer {
@@ -27,13 +28,22 @@ function createLayer(id: string, width: number, height: number): PixelLayer {
 function createDocument(width: number, height: number): PixelDocument {
   const background = createLayer("background", width, height);
 
+  return createDocumentWithLayers(width, height, [background], background.id);
+}
+
+function createDocumentWithLayers(
+  width: number,
+  height: number,
+  layers: PixelLayer[],
+  activeLayerId: string,
+): PixelDocument {
   return {
     id: "test-document",
     name: "Test Document",
     width,
     height,
-    layers: [background],
-    activeLayerId: background.id,
+    layers,
+    activeLayerId,
     selection: null,
     metadata: {
       createdAt: "2026-06-14T00:00:00.000Z",
@@ -126,5 +136,67 @@ describe("layer commands", () => {
     expect(Array.from(getPixelLayer(redone.state, "new-layer").pixels)).toEqual(
       new Array(document.width * document.height * 4).fill(0),
     );
+  });
+
+  it("deletes the active pixel layer through command history", () => {
+    const background = createLayer("background", 2, 1);
+    const activeLayer = createLayer("active", 2, 1);
+    const document = createDocumentWithLayers(2, 1, [background, activeLayer], "active");
+    const originalActivePixels = Array.from(activeLayer.pixels);
+    const command = createDeleteActivePixelLayerCommand(document);
+
+    if (command === null) {
+      throw new Error("Expected a delete layer command.");
+    }
+
+    const executed = execute(createHistory<PixelDocument>(), document, command);
+    const undone = undo(executed.history, executed.state);
+    const redone = redo(undone.history, undone.state);
+
+    expect(command.label).toBe("Delete layer");
+    expect(executed.state).not.toBe(document);
+    expect(executed.state.layers.map((layer) => layer.id)).toEqual(["background"]);
+    expect(executed.state.activeLayerId).toBe("background");
+    expect(undone.state.layers.map((layer) => layer.id)).toEqual([
+      "background",
+      "active",
+    ]);
+    expect(undone.state.activeLayerId).toBe("active");
+    expect(Array.from(getPixelLayer(undone.state, "active").pixels)).toEqual(originalActivePixels);
+    expect(redone.state.layers.map((layer) => layer.id)).toEqual(["background"]);
+    expect(redone.state.activeLayerId).toBe("background");
+  });
+
+  it("chooses a neighboring pixel layer when deleting the active layer", () => {
+    const bottom = createLayer("bottom", 1, 1);
+    const middle = createLayer("middle", 1, 1);
+    const top = createLayer("top", 1, 1);
+    const middleActiveDocument = createDocumentWithLayers(1, 1, [bottom, middle, top], "middle");
+    const bottomActiveDocument = createDocumentWithLayers(1, 1, [bottom, middle, top], "bottom");
+    const middleCommand = createDeleteActivePixelLayerCommand(middleActiveDocument);
+    const bottomCommand = createDeleteActivePixelLayerCommand(bottomActiveDocument);
+
+    if (middleCommand === null || bottomCommand === null) {
+      throw new Error("Expected delete layer commands.");
+    }
+
+    const deletedMiddle = execute(createHistory<PixelDocument>(), middleActiveDocument, middleCommand);
+    const deletedBottom = execute(createHistory<PixelDocument>(), bottomActiveDocument, bottomCommand);
+
+    expect(deletedMiddle.state.layers.map((layer) => layer.id)).toEqual(["bottom", "top"]);
+    expect(deletedMiddle.state.activeLayerId).toBe("bottom");
+    expect(deletedBottom.state.layers.map((layer) => layer.id)).toEqual(["middle", "top"]);
+    expect(deletedBottom.state.activeLayerId).toBe("middle");
+  });
+
+  it("returns null when active layer deletion is invalid", () => {
+    const singleLayerDocument = createDocument(1, 1);
+    const missingActiveDocument = createDocumentWithLayers(1, 1, [
+      createLayer("background", 1, 1),
+      createLayer("foreground", 1, 1),
+    ], "missing");
+
+    expect(createDeleteActivePixelLayerCommand(singleLayerDocument)).toBeNull();
+    expect(createDeleteActivePixelLayerCommand(missingActiveDocument)).toBeNull();
   });
 });

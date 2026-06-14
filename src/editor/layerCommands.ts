@@ -11,6 +11,10 @@ export interface CreateBlankPixelLayerCommandOptions extends CreateBlankPixelLay
   readonly label?: string;
 }
 
+export interface CreateDeleteActivePixelLayerCommandOptions {
+  readonly label?: string;
+}
+
 export function createBlankPixelLayer(
   document: PixelDocument,
   options: CreateBlankPixelLayerOptions = {},
@@ -42,6 +46,48 @@ export function createBlankPixelLayerCommand(
   };
 }
 
+export function createDeleteActivePixelLayerCommand(
+  document: PixelDocument,
+  options: CreateDeleteActivePixelLayerCommandOptions = {},
+): Command<PixelDocument> | null {
+  const activeLayer = findPixelLayerLocation(document.layers, document.activeLayerId);
+
+  if (activeLayer === null || countPixelLayers(document.layers) <= 1) {
+    return null;
+  }
+
+  const fallbackActiveLayerId = findFallbackActivePixelLayerId(
+    document.layers,
+    activeLayer.layer.id,
+  );
+
+  if (fallbackActiveLayerId === null) {
+    return null;
+  }
+
+  const deletedLayer = clonePixelLayer(activeLayer.layer);
+  const deletedLayerPath = activeLayer.path;
+
+  return {
+    label: options.label ?? "Delete layer",
+    apply: (currentDocument) => deletePixelLayer(
+      currentDocument,
+      deletedLayer.id,
+      fallbackActiveLayerId,
+    ),
+    undo: (currentDocument) => restorePixelLayer(
+      currentDocument,
+      deletedLayer,
+      deletedLayerPath,
+    ),
+    redo: (currentDocument) => deletePixelLayer(
+      currentDocument,
+      deletedLayer.id,
+      fallbackActiveLayerId,
+    ),
+  };
+}
+
 function addLayer(document: PixelDocument, layer: PixelLayer): PixelDocument {
   if (hasLayerNode(document.layers, layer.id)) {
     throw new Error(`Cannot add layer: layer "${layer.id}" already exists.`);
@@ -50,6 +96,44 @@ function addLayer(document: PixelDocument, layer: PixelLayer): PixelDocument {
   return {
     ...document,
     layers: [...document.layers, clonePixelLayer(layer)],
+    activeLayerId: layer.id,
+  };
+}
+
+function deletePixelLayer(
+  document: PixelDocument,
+  layerId: string,
+  fallbackActiveLayerId: string,
+): PixelDocument {
+  const removal = removePixelLayer(document.layers, layerId);
+
+  if (!removal.removed) {
+    throw new Error(`Cannot delete layer: layer "${layerId}" was not found.`);
+  }
+
+  if (!hasLayerNode(removal.layers, fallbackActiveLayerId)) {
+    throw new Error(`Cannot delete layer: fallback layer "${fallbackActiveLayerId}" was not found.`);
+  }
+
+  return {
+    ...document,
+    layers: removal.layers,
+    activeLayerId: fallbackActiveLayerId,
+  };
+}
+
+function restorePixelLayer(
+  document: PixelDocument,
+  layer: PixelLayer,
+  path: readonly number[],
+): PixelDocument {
+  if (hasLayerNode(document.layers, layer.id)) {
+    throw new Error(`Cannot restore layer: layer "${layer.id}" already exists.`);
+  }
+
+  return {
+    ...document,
+    layers: insertLayerAtPath(document.layers, layer, path),
     activeLayerId: layer.id,
   };
 }
@@ -76,11 +160,160 @@ function removeLayer(
   };
 }
 
+interface PixelLayerLocation {
+  readonly layer: PixelLayer;
+  readonly path: readonly number[];
+}
+
+function findPixelLayerLocation(
+  layers: readonly LayerNode[],
+  id: string,
+  path: readonly number[] = [],
+): PixelLayerLocation | null {
+  for (let index = 0; index < layers.length; index += 1) {
+    const layer = layers[index];
+    const layerPath = [...path, index];
+
+    if (layer.id === id) {
+      if (layer.kind !== "pixel") {
+        return null;
+      }
+
+      return {
+        layer,
+        path: layerPath,
+      };
+    }
+
+    if (layer.kind === "group") {
+      const nestedLayer = findPixelLayerLocation(layer.children, id, layerPath);
+
+      if (nestedLayer !== null) {
+        return nestedLayer;
+      }
+    }
+  }
+
+  return null;
+}
+
+interface PixelLayerRemoval {
+  readonly layers: LayerNode[];
+  readonly removed: boolean;
+}
+
+function removePixelLayer(
+  layers: readonly LayerNode[],
+  layerId: string,
+): PixelLayerRemoval {
+  let removed = false;
+  const nextLayers: LayerNode[] = [];
+
+  for (const layer of layers) {
+    if (layer.id === layerId) {
+      if (layer.kind !== "pixel") {
+        throw new Error(`Cannot delete layer: layer "${layerId}" is not a pixel layer.`);
+      }
+
+      removed = true;
+      continue;
+    }
+
+    if (layer.kind === "group") {
+      const nestedRemoval = removePixelLayer(layer.children, layerId);
+
+      if (nestedRemoval.removed) {
+        removed = true;
+        nextLayers.push({
+          ...layer,
+          children: nestedRemoval.layers,
+        });
+        continue;
+      }
+    }
+
+    nextLayers.push(layer);
+  }
+
+  return {
+    layers: removed ? nextLayers : [...layers],
+    removed,
+  };
+}
+
+function insertLayerAtPath(
+  layers: readonly LayerNode[],
+  layer: PixelLayer,
+  path: readonly number[],
+): LayerNode[] {
+  const [index, ...nestedPath] = path;
+
+  if (index === undefined) {
+    throw new Error(`Cannot restore layer: path for layer "${layer.id}" is empty.`);
+  }
+
+  if (nestedPath.length === 0) {
+    const insertionIndex = Math.min(index, layers.length);
+
+    return [
+      ...layers.slice(0, insertionIndex),
+      clonePixelLayer(layer),
+      ...layers.slice(insertionIndex),
+    ];
+  }
+
+  const parent = layers[index];
+
+  if (parent === undefined || parent.kind !== "group") {
+    throw new Error(`Cannot restore layer: parent for layer "${layer.id}" was not found.`);
+  }
+
+  return layers.map((candidate, candidateIndex) => {
+    if (candidateIndex !== index) {
+      return candidate;
+    }
+
+    return {
+      ...parent,
+      children: insertLayerAtPath(parent.children, layer, nestedPath),
+    };
+  });
+}
+
 function clonePixelLayer(layer: PixelLayer): PixelLayer {
   return {
     ...layer,
     pixels: new Uint8ClampedArray(layer.pixels),
   };
+}
+
+function findFallbackActivePixelLayerId(
+  layers: readonly LayerNode[],
+  activeLayerId: string,
+): string | null {
+  const pixelLayerIds = collectPixelLayerIds(layers);
+  const activeIndex = pixelLayerIds.indexOf(activeLayerId);
+
+  if (activeIndex === -1 || pixelLayerIds.length <= 1) {
+    return null;
+  }
+
+  return pixelLayerIds[activeIndex - 1] ?? pixelLayerIds[activeIndex + 1] ?? null;
+}
+
+function collectPixelLayerIds(layers: readonly LayerNode[]): string[] {
+  const ids: string[] = [];
+
+  for (const layer of layers) {
+    if (layer.kind === "group") {
+      ids.push(...collectPixelLayerIds(layer.children));
+      continue;
+    }
+
+    ids.push(layer.id);
+  }
+
+  return ids;
 }
 
 function createUniqueLayerId(document: PixelDocument): string {
