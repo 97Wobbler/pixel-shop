@@ -43,6 +43,23 @@ This repository uses a Waypoint docs-first recovery harness.
 4. Preserve unrelated edits.
 5. Clarify only when a wrong assumption would be costly or irreversible.
 
+## Implementation Bootstrap
+
+When starting a new implementation session, read this minimum context before
+editing code:
+
+1. `docs/vision.md` for product purpose, non-goals, and success signals.
+2. `docs/plan.md` for the current roadmap and release target.
+3. `docs/todo.md` for the short-lived task queue.
+4. `docs/decisions.md` for durable decisions that must not be rediscovered or
+   silently reversed.
+5. `docs/architecture.md` for component boundaries and data-flow constraints.
+6. `docs/workflows.md` for repeatable procedures and validation expectations.
+
+After meaningful implementation work, update the changed authority documents
+from that same set, and record validation commands or known gaps in the most
+relevant document.
+
 ## Session Closeout
 
 Before ending meaningful work, check:
