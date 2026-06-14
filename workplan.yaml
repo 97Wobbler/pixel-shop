@@ -752,8 +752,8 @@ tasks:
     blocked_by:
       - "T22"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "docs"
     estimated_size: "S"
     output:
@@ -768,11 +768,11 @@ tasks:
       - "Validation commands are recorded."
       - "Known gaps are explicit."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:30:57Z"
+      verified_at: "2026-06-14T13:32:15Z"
+      committed_at: "2026-06-14T13:32:20Z"
+      worker_id: "019ec653-f967-7f83-9547-5806cef985f2"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T24"
     name: "Update workflow validation docs"
