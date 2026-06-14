@@ -1,0 +1,803 @@
+meta:
+  created: "2026-06-14"
+  spec_source: "User requested autorun PLAN after bootstrapping the Pixel Shop app; plan the first real implementation tranche."
+  as_is: "The repository has a committed Vite + React + TypeScript scaffold with a fixed editor shell, a sample 32x32 document, an initial PixelDocument model, Canvas 2D rendering with grid and selection preview, and static UI controls. Mutating tools, editor state, command history, new document flow, tests, and PNG/WebP I/O are not implemented yet."
+  to_be: "Pixel Shop has a tested editor-state and command-history foundation, a real new-document lifecycle instead of sample-only state, command-backed pencil/eraser/bucket editing, eyedropper current-color sampling, canvas pointer-to-pixel interaction, and browser-local PNG import plus PNG/WebP export. The app still builds with `npm run build`, editor logic has focused tests, and Waypoint docs reflect the implemented state and validation gaps."
+  human_gate_values:
+    null: "AI can run this task automatically"
+    approve: "human approval required after previous AI output"
+    execute: "human must perform the task directly"
+  principles:
+    - "Do not mutate document pixels outside the command/history system."
+    - "Keep transient previews separate from committed document state."
+    - "Keep core editing local-first with no backend requirement."
+    - "Palette and used-color features ignore alpha except fully transparent pixels."
+    - "Preserve unrelated user or agent edits."
+  run_policy:
+    one_task_one_commit: true
+    main_session_role: "orchestrate_verify_commit"
+    delegate_implementation: true
+    validation:
+      - "npm run test -- --run when tests exist"
+      - "npm run build"
+      - "manual or browser UI smoke check when browser tooling is available"
+invariants:
+  -
+    id: "I01"
+    description: "Every committed pixel edit must be represented by a command that can undo and redo."
+  -
+    id: "I02"
+    description: "Canvas rendering must keep image smoothing disabled for zoomed pixel output."
+  -
+    id: "I03"
+    description: "Exports must use rendered document pixels and must not include checkerboard UI background."
+  -
+    id: "I04"
+    description: "No backend service or cloud account is introduced."
+surfaces:
+  -
+    id: "S01"
+    name: "Editor model"
+    paths:
+      - "src/editor/document.ts"
+      - "src/editor/render.ts"
+    risk: "Core document and pixel logic; changes affect every tool."
+  -
+    id: "S02"
+    name: "React editor shell"
+    paths:
+      - "src/App.tsx"
+      - "src/components/PixelCanvas.tsx"
+      - "src/styles.css"
+    risk: "User-facing interaction and layout; pointer handling must remain pixel-crisp."
+  -
+    id: "S03"
+    name: "Validation and scripts"
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+    risk: "Tooling changes affect every later autorun task."
+  -
+    id: "S04"
+    name: "Waypoint docs"
+    paths:
+      - "docs/architecture.md"
+      - "docs/plan.md"
+      - "docs/todo.md"
+      - "docs/workflows.md"
+    risk: "Durable project knowledge must match implemented behavior."
+criteria_map:
+  -
+    id: "C01"
+    criterion: "Command history exists and is test-covered"
+    tasks:
+      - "T01"
+      - "T03"
+  -
+    id: "C02"
+    criterion: "App creates and edits real document state"
+    tasks:
+      - "T04"
+      - "T05"
+      - "T06"
+      - "T07"
+      - "T08"
+      - "T09"
+      - "T10"
+      - "T11"
+      - "T12"
+      - "T13"
+      - "T14"
+  -
+    id: "C03"
+    criterion: "Local PNG/WebP I/O works through browser APIs"
+    tasks:
+      - "T15"
+      - "T16"
+      - "T17"
+      - "T18"
+  -
+    id: "C04"
+    criterion: "Project docs and validation notes reflect implementation"
+    tasks:
+      - "T19"
+      - "T20"
+      - "T21"
+      - "T22"
+      - "T23"
+      - "T24"
+not_assessed:
+  -
+    id: "N01"
+    area: "Magic wand, full selections, layer stack editing, project files, masks, and color reduction"
+    reason: "Outside this first implementation tranche; left for later workplans."
+  -
+    id: "N02"
+    area: "Desktop packaging"
+    reason: "Architecture must remain compatible, but packaging is a later release target."
+tasks:
+  - id: "T01"
+    name: "Install Vitest script"
+    blocked_by: []
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "test"
+    estimated_size: "S"
+    output:
+      - "package.json"
+      - "package-lock.json"
+    spec: |
+      Add Vitest for editor unit tests.
+      - Install Vitest as a dev dependency.
+      - Add `npm run test` using Vitest.
+      - Keep `npm run build` unchanged.
+      - Do not add browser E2E tooling.
+    verify_checks:
+      - "`npm run test -- --run` starts successfully."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T02"
+    name: "Add initial render test"
+    blocked_by:
+      - "T01"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "test"
+    estimated_size: "S"
+    output:
+      - "src/editor/render.test.ts"
+    spec: |
+      Add a real editor unit test for existing rendering behavior.
+      - Test `renderDocumentPixels` with a tiny document.
+      - Cover at least normal alpha compositing or one blend mode.
+      - Avoid placeholder-only assertions.
+      - Keep production code changes minimal.
+    verify_checks:
+      - "The test exercises `renderDocumentPixels`."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T03"
+    name: "Implement command history core"
+    blocked_by:
+      - "T01"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/history.ts"
+      - "src/editor/history.test.ts"
+    spec: |
+      Create the command-history boundary.
+      - Add a command type with label, apply, undo, and redo behavior.
+      - Add history helpers for execute, undo, redo, canUndo, and canRedo.
+      - Clear redo after a new command.
+      - Add focused tests for those transitions.
+    verify_checks:
+      - "Tests cover execute, undo, redo, and redo invalidation."
+      - "History APIs do not depend on React."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T04"
+    name: "Define editor state type"
+    blocked_by:
+      - "T03"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/state.ts"
+      - "src/editor/state.test.ts"
+    spec: |
+      Add the shared editor state type.
+      - Include active document, active tool, current RGB color, zoom, grid visibility, selection display, and history.
+      - Add small helpers for initial state if useful.
+      - Do not wire React UI in this task.
+      - Add a basic type-level or runtime test if practical.
+    verify_checks:
+      - "EditorState includes document, tool, color, view flags, and history."
+      - "`npm run test -- --run` passes."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T05"
+    name: "Add new document factory"
+    blocked_by:
+      - "T01"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/document.ts"
+      - "src/editor/document.test.ts"
+    spec: |
+      Add a real blank-document factory.
+      - Create a helper for a blank RGBA document with one pixel layer.
+      - Allow deterministic metadata inputs for tests.
+      - Ensure the active layer id points at the created layer.
+      - Add tests for dimensions and layer defaults.
+    verify_checks:
+      - "A new document starts with one visible normal pixel layer."
+      - "The active layer id is valid."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T06"
+    name: "Wire App to editor state"
+    blocked_by:
+      - "T04"
+      - "T05"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Replace sample-only app state with EditorState.
+      - Initialize App from the new document factory.
+      - Read tool, color, zoom, grid, and document values from editor state.
+      - Wire undo and redo buttons to history helpers.
+      - Keep tool editing behavior out of this task.
+    verify_checks:
+      - "App no longer calls `createSampleDocument()` for startup."
+      - "Undo and redo button behavior follows history availability."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T07"
+    name: "Add coordinate conversion helper"
+    blocked_by:
+      - "T01"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/coordinates.ts"
+      - "src/editor/coordinates.test.ts"
+    spec: |
+      Create a pure canvas-coordinate conversion helper.
+      - Convert client coordinates and bounding rect into integer document pixels.
+      - Handle scaled canvas dimensions.
+      - Return null for out-of-bounds positions.
+      - Add tests for inside, edge, and outside cases.
+    verify_checks:
+      - "Out-of-bounds inputs return null."
+      - "Scaled canvas dimensions map correctly."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T08"
+    name: "Expose PixelCanvas pointer callbacks"
+    blocked_by:
+      - "T07"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/components/PixelCanvas.tsx"
+    spec: |
+      Make PixelCanvas report document pixel interactions.
+      - Add callback props for pointer down, move, and up.
+      - Use the coordinate helper for all conversions.
+      - Ignore out-of-bounds pointer events.
+      - Preserve current render, grid, and selection overlays.
+    verify_checks:
+      - "PixelCanvas still disables image smoothing."
+      - "Pointer callbacks receive document pixel coordinates."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T09"
+    name: "Add pixel patch commands"
+    blocked_by:
+      - "T03"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/pixelCommands.ts"
+      - "src/editor/pixelCommands.test.ts"
+    spec: |
+      Add reusable pixel patch command utilities.
+      - Represent before and after RGBA values for changed pixels.
+      - Apply patches to the active pixel layer only.
+      - Support exact undo and redo through history commands.
+      - Test duplicate pixel handling and exact restoration.
+    verify_checks:
+      - "Patch commands restore exact RGBA values after undo."
+      - "Duplicate pixel edits in one patch are normalized."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T10"
+    name: "Wire pencil and eraser tools"
+    blocked_by:
+      - "T06"
+      - "T08"
+      - "T09"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Connect 1px pencil and eraser to the app.
+      - Pencil writes current RGB color with alpha 255.
+      - Eraser sets alpha to 0.
+      - Use command history for each stroke.
+      - Avoid adding brush-size controls.
+    verify_checks:
+      - "Pencil and eraser create undoable edits."
+      - "No pixel edit bypasses command history."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T11"
+    name: "Add color sampling helper"
+    blocked_by:
+      - "T01"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/colorSampling.ts"
+      - "src/editor/colorSampling.test.ts"
+    spec: |
+      Add pure color sampling for the eyedropper.
+      - Sample RGB from rendered document pixels at a coordinate.
+      - Return null for fully transparent pixels.
+      - Ignore alpha in the returned current color.
+      - Add tests for opaque and transparent samples.
+    verify_checks:
+      - "Transparent samples do not replace current color."
+      - "Opaque samples return RGB only."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T12"
+    name: "Wire eyedropper tool"
+    blocked_by:
+      - "T06"
+      - "T08"
+      - "T11"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Connect eyedropper clicks to current color.
+      - Sample rendered document pixels on click.
+      - Update current color without adding a history entry.
+      - Leave document pixels unchanged.
+      - Reflect the color in the existing status display.
+    verify_checks:
+      - "Eyedropper does not mutate document pixels."
+      - "Current color display updates after opaque samples."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T13"
+    name: "Add flood fill helper"
+    blocked_by:
+      - "T09"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/floodFill.ts"
+      - "src/editor/floodFill.test.ts"
+    spec: |
+      Implement a pure 4-connected flood fill helper.
+      - Fill matching source RGBA pixels from a start coordinate.
+      - Return a pixel patch suitable for command history.
+      - Return no patch when target color already matches.
+      - Add tests for bounded fill and no-op fill.
+    verify_checks:
+      - "Fill is 4-connected, not diagonal-only."
+      - "No-op fills create no patch."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T14"
+    name: "Wire paint bucket tool"
+    blocked_by:
+      - "T10"
+      - "T13"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Connect bucket clicks to flood fill.
+      - Use the active pixel layer as the fill target.
+      - Use current RGB color with alpha 255.
+      - Commit the fill as one history command.
+      - Do not add history for no-op fills.
+    verify_checks:
+      - "Bucket fill is undoable as one command."
+      - "No-op fills do not add history entries."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T15"
+    name: "Add export image helper"
+    blocked_by:
+      - "T05"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/exportImage.ts"
+    spec: |
+      Create a browser export helper.
+      - Convert rendered document pixels into a temporary canvas.
+      - Serialize PNG or WebP blobs through browser APIs.
+      - Exclude checkerboard, grid, and selection overlays.
+      - Keep helper independent from React UI.
+    verify_checks:
+      - "Helper works from rendered document pixels only."
+      - "No backend or network dependency is introduced."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T16"
+    name: "Wire export control"
+    blocked_by:
+      - "T06"
+      - "T15"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Connect the Export button to local file download.
+      - Trigger PNG export from the current document.
+      - Use object URLs safely and revoke them.
+      - Keep UI compact in the existing top bar.
+      - Do not include overlays in the export.
+    verify_checks:
+      - "Export downloads a PNG from rendered pixels."
+      - "Object URLs are revoked after use."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T17"
+    name: "Add ImageData import helper"
+    blocked_by:
+      - "T05"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/editor/importImage.ts"
+      - "src/editor/importImage.test.ts"
+    spec: |
+      Create a document import helper from decoded ImageData.
+      - Build a one-layer PixelDocument from ImageData.
+      - Preserve width, height, and RGBA buffer content.
+      - Set document name from a provided string.
+      - Add tests for dimensions and pixel content.
+    verify_checks:
+      - "ImageData dimensions become document dimensions."
+      - "Pixel buffer content is preserved."
+      - "`npm run test -- --run` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T18"
+    name: "Wire PNG import control"
+    blocked_by:
+      - "T06"
+      - "T17"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "feat"
+    estimated_size: "S"
+    output:
+      - "src/App.tsx"
+    spec: |
+      Connect local PNG file import to the app.
+      - Decode a selected PNG using browser image and canvas APIs.
+      - Replace the active document with the imported document.
+      - Reset undo and redo history after import.
+      - Do not upload files or add network calls.
+    verify_checks:
+      - "Import replaces document dimensions and pixels."
+      - "Undo and redo history resets after import."
+      - "`npm run build` passes."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T19"
+    name: "Document state history architecture"
+    blocked_by:
+      - "T06"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/architecture.md"
+    spec: |
+      Update `docs/architecture.md` for editor state history.
+      - Name the implemented state module.
+      - Name the implemented history module.
+      - Restate the command-history mutation boundary.
+      - Avoid future-scope claims.
+    verify_checks:
+      - "State and history modules are named accurately."
+      - "The command-history boundary remains explicit."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T20"
+    name: "Document tool architecture"
+    blocked_by:
+      - "T14"
+      - "T19"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/architecture.md"
+    spec: |
+      Update `docs/architecture.md` for implemented tool modules.
+      - Name the coordinate helper.
+      - Name the pixel command helper.
+      - Name color sampling and flood fill helpers.
+      - Keep unimplemented selection work pending.
+    verify_checks:
+      - "Implemented tool helpers are listed accurately."
+      - "Selection work remains described as pending."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T21"
+    name: "Document image IO architecture"
+    blocked_by:
+      - "T16"
+      - "T18"
+      - "T20"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/architecture.md"
+    spec: |
+      Update `docs/architecture.md` for local image import export.
+      - Name the import helper.
+      - Name the export helper.
+      - Note that exports exclude UI overlays.
+      - Keep project file format pending.
+    verify_checks:
+      - "Import and export helpers are described accurately."
+      - "Project file format remains pending."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T22"
+    name: "Update roadmap plan doc"
+    blocked_by:
+      - "T21"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/plan.md"
+    spec: |
+      Update `docs/plan.md` after this tranche.
+      - Mark only implemented near-term items as done.
+      - Keep later MVP items pending.
+      - Add the next likely near-term item if needed.
+      - Do not change product direction.
+    verify_checks:
+      - "Completed roadmap status matches code."
+      - "Future work remains pending."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T23"
+    name: "Update short todo doc"
+    blocked_by:
+      - "T22"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/todo.md"
+    spec: |
+      Update `docs/todo.md` after this tranche.
+      - Mark completed short tasks.
+      - Add the next short task queue.
+      - Record validation commands.
+      - Record known validation gaps.
+    verify_checks:
+      - "Validation commands are recorded."
+      - "Known gaps are explicit."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
+  - id: "T24"
+    name: "Update workflow validation docs"
+    blocked_by:
+      - "T23"
+    human_gate: null
+    done: false
+    status: "pending"
+    category: "docs"
+    estimated_size: "S"
+    output:
+      - "docs/workflows.md"
+    spec: |
+      Update `docs/workflows.md` validation notes.
+      - Add the test command if introduced.
+      - Keep build validation listed.
+      - Mention browser visual checks only if available.
+      - Avoid roadmap duplication.
+    verify_checks:
+      - "Workflow validation commands are current."
+      - "Docs avoid duplicating roadmap status."
+    lifecycle:
+      started_at: null
+      verified_at: null
+      committed_at: null
+      worker_id: null
+      execution_plane: null
+      commit: null
