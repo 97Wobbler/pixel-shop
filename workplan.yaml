@@ -150,8 +150,8 @@ tasks:
     blocked_by:
       - "T01"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "test"
     estimated_size: "S"
     output:
@@ -166,11 +166,11 @@ tasks:
       - "The test exercises `renderDocumentPixels`."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T12:41:37Z"
+      verified_at: "2026-06-14T12:47:28Z"
+      committed_at: "2026-06-14T12:47:34Z"
+      worker_id: "019ec627-68c0-7c20-8310-932dfadb8ad2"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T03"
     name: "Implement command history core"
@@ -178,7 +178,7 @@ tasks:
       - "T01"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -195,11 +195,11 @@ tasks:
       - "History APIs do not depend on React."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:41:37Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T04"
     name: "Define editor state type"
@@ -236,7 +236,7 @@ tasks:
       - "T01"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -253,11 +253,11 @@ tasks:
       - "The active layer id is valid."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:41:37Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T06"
     name: "Wire App to editor state"
@@ -294,7 +294,7 @@ tasks:
       - "T01"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -311,11 +311,11 @@ tasks:
       - "Scaled canvas dimensions map correctly."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:41:37Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T08"
     name: "Expose PixelCanvas pointer callbacks"
@@ -410,7 +410,7 @@ tasks:
       - "T01"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "feat"
     estimated_size: "S"
     output:
@@ -427,11 +427,11 @@ tasks:
       - "Opaque samples return RGB only."
       - "`npm run test -- --run` passes."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T12:41:37Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T12"
     name: "Wire eyedropper tool"
