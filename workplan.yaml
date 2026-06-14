@@ -247,8 +247,8 @@ tasks:
       - "T04"
       - "T05"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -263,11 +263,11 @@ tasks:
       - "Zoom stays inside supported levels."
       - "Existing selector zoom still works."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T23:16:53Z"
+      verified_at: "2026-06-14T23:19:36Z"
+      committed_at: "2026-06-14T23:19:39Z"
+      worker_id: "019ec86c-6ab8-7ce1-b18b-b0ef33ad9db2"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T07"
     name: "Add layer creation command"

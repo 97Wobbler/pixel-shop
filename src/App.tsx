@@ -1,4 +1,4 @@
-import { type ChangeEvent, type PointerEvent, useRef, useState } from "react";
+import { type ChangeEvent, type PointerEvent, type WheelEvent, useRef, useState } from "react";
 import {
   Download,
   Eraser,
@@ -41,6 +41,7 @@ import {
 } from "./editor/pixelCommands";
 import { createInitialEditorState, type EditorState } from "./editor/state";
 import { createHardPixelStrokePath, type StrokeCoordinate } from "./editor/stroke";
+import { SUPPORTED_ZOOM_LEVELS, stepZoomByWheelDelta } from "./editor/zoom";
 
 const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
   { id: "pencil", label: "Pencil", icon: Pencil },
@@ -50,8 +51,6 @@ const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil }> = [
   { id: "selection", label: "Selection", icon: SquareDashedMousePointer },
   { id: "move", label: "Move", icon: MousePointer2 },
 ];
-
-const zoomLevels = [8, 12, 16, 20];
 
 function createStartupEditorState(): EditorState {
   return createInitialEditorState({
@@ -125,6 +124,18 @@ function App() {
 
   function toggleSelectionPreview(): void {
     updateEditorState((current) => ({ ...current, showSelection: !current.showSelection }));
+  }
+
+  function handleStageWheel(event: WheelEvent<HTMLDivElement>): void {
+    const currentZoom = editorStateRef.current.zoom;
+    const nextZoom = stepZoomByWheelDelta(currentZoom, event.deltaY);
+
+    if (nextZoom === currentZoom) {
+      return;
+    }
+
+    event.preventDefault();
+    setZoom(nextZoom);
   }
 
   function handleUndo(): void {
@@ -409,7 +420,7 @@ function App() {
             <label className="select-control">
               <ZoomIn size={17} />
               <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-                {zoomLevels.map((level) => (
+                {SUPPORTED_ZOOM_LEVELS.map((level) => (
                   <option key={level} value={level}>
                     {level * 100}%
                   </option>
@@ -477,7 +488,7 @@ function App() {
           </div>
         </header>
 
-        <div className="stage-wrap">
+        <div className="stage-wrap" onWheel={handleStageWheel}>
           <div className="stage-mat">
             <PixelCanvas
               document={document}
