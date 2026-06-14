@@ -26,6 +26,7 @@ import {
   rgbToHex,
   type ToolId,
 } from "./editor/document";
+import { exportDocumentImage } from "./editor/exportImage";
 import { createActiveLayerFloodFillPatch } from "./editor/floodFill";
 import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
 import {
@@ -63,6 +64,7 @@ interface PixelToolEdit {
 
 function App() {
   const [editorState, setEditorState] = useState<EditorState>(createStartupEditorState);
+  const [isExporting, setIsExporting] = useState(false);
   const {
     activeTool,
     currentColor,
@@ -195,6 +197,23 @@ function App() {
     });
   }
 
+  async function handleExport(): Promise<void> {
+    if (isExporting) {
+      return;
+    }
+
+    setIsExporting(true);
+
+    try {
+      const blob = await exportDocumentImage(document, { format: "png" });
+      downloadBlob(blob, createExportFileName(document.name));
+    } catch (error) {
+      console.error("PNG export failed.", error);
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <main className="app-shell">
       <aside className="tool-rail" aria-label="Tools">
@@ -282,7 +301,17 @@ function App() {
             </button>
           </div>
 
-          <button className="export-button" type="button">
+          <button
+            className="export-button"
+            type="button"
+            title="Export PNG"
+            aria-label="Export PNG"
+            aria-busy={isExporting}
+            disabled={isExporting}
+            onClick={() => {
+              void handleExport();
+            }}
+          >
             <Download size={18} />
             Export
           </button>
@@ -392,6 +421,36 @@ function createPixelToolEdit(editorState: EditorState): PixelToolEdit | null {
   }
 
   return null;
+}
+
+function createExportFileName(documentName: string): string {
+  const trimmedName = documentName.trim();
+  const baseName = trimmedName.length > 0 ? trimmedName : "pixel-shop";
+  const safeName = baseName
+    .replace(/\.(png|webp)$/i, "")
+    .replace(/[\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return `${safeName || "pixel-shop"}.png`;
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const objectUrl = window.URL.createObjectURL(blob);
+
+  try {
+    const link = window.document.createElement("a");
+    link.href = objectUrl;
+    link.download = fileName;
+    link.style.display = "none";
+    window.document.body.append(link);
+    link.click();
+    link.remove();
+  } finally {
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(objectUrl);
+    }, 0);
+  }
 }
 
 export default App;

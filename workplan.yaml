@@ -555,8 +555,8 @@ tasks:
       - "T06"
       - "T15"
     human_gate: null
-    done: false
-    status: "pending"
+    done: true
+    status: "committed"
     category: "feat"
     estimated_size: "S"
     output:
@@ -572,11 +572,11 @@ tasks:
       - "Object URLs are revoked after use."
       - "`npm run build` passes."
     lifecycle:
-      started_at: null
-      verified_at: null
-      committed_at: null
-      worker_id: null
-      execution_plane: null
+      started_at: "2026-06-14T13:14:10Z"
+      verified_at: "2026-06-14T13:17:17Z"
+      committed_at: "2026-06-14T13:17:23Z"
+      worker_id: "019ec644-ed01-73a2-bb41-ff5d68ef911a"
+      execution_plane: "native_subagent"
       commit: null
   - id: "T17"
     name: "Add ImageData import helper"
@@ -670,7 +670,7 @@ tasks:
       - "T19"
     human_gate: null
     done: false
-    status: "pending"
+    status: "started"
     category: "docs"
     estimated_size: "S"
     output:
@@ -685,11 +685,11 @@ tasks:
       - "Implemented tool helpers are listed accurately."
       - "Selection work remains described as pending."
     lifecycle:
-      started_at: null
+      started_at: "2026-06-14T13:14:10Z"
       verified_at: null
       committed_at: null
       worker_id: null
-      execution_plane: null
+      execution_plane: "native_subagent"
       commit: null
   - id: "T21"
     name: "Document image IO architecture"
