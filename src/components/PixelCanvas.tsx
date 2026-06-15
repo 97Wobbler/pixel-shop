@@ -42,6 +42,7 @@ export function PixelCanvas({
 }: PixelCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activePointerIdsRef = useRef<Set<number>>(new Set());
+  const lastPointerPixelsRef = useRef<Map<number, DocumentPixel>>(new Map());
   const renderedPixels = useMemo(() => renderDocumentPixels(document), [document]);
 
   function getDocumentPixel(event: PointerEvent<HTMLCanvasElement>): DocumentPixel | null {
@@ -62,6 +63,7 @@ export function PixelCanvas({
     const pixel = getDocumentPixel(event);
 
     if (pixel) {
+      rememberPointerPixel(event.pointerId, pixel);
       callback(pixel, event);
     }
   }
@@ -71,7 +73,7 @@ export function PixelCanvas({
     callback: PixelCanvasPointerEndCallback | undefined,
     fallbackCallback?: PixelCanvasPointerCallback,
   ): void {
-    const pixel = getDocumentPixel(event);
+    const pixel = getDocumentPixel(event) ?? lastPointerPixelsRef.current.get(event.pointerId) ?? null;
 
     if (callback) {
       callback(pixel, event);
@@ -91,6 +93,7 @@ export function PixelCanvas({
     }
 
     activePointerIdsRef.current.add(event.pointerId);
+    rememberPointerPixel(event.pointerId, pixel);
     event.currentTarget.setPointerCapture(event.pointerId);
     onPointerDown?.(pixel, event);
   }
@@ -123,18 +126,27 @@ export function PixelCanvas({
 
   function handleLostPointerCapture(event: PointerEvent<HTMLCanvasElement>): void {
     if (activePointerIdsRef.current.has(event.pointerId)) {
-      dispatchPointerEndCallback(event, onPointerCancel);
+      dispatchPointerEndCallback(event, onPointerEnd, onPointerUp);
     }
 
-    activePointerIdsRef.current.delete(event.pointerId);
+    forgetPointer(event.pointerId);
   }
 
   function releasePointer(event: PointerEvent<HTMLCanvasElement>): void {
-    activePointerIdsRef.current.delete(event.pointerId);
+    forgetPointer(event.pointerId);
 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
+  }
+
+  function rememberPointerPixel(pointerId: number, pixel: DocumentPixel): void {
+    lastPointerPixelsRef.current.set(pointerId, { x: pixel.x, y: pixel.y });
+  }
+
+  function forgetPointer(pointerId: number): void {
+    activePointerIdsRef.current.delete(pointerId);
+    lastPointerPixelsRef.current.delete(pointerId);
   }
 
   useEffect(() => {

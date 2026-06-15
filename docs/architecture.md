@@ -105,7 +105,8 @@ the intended direction for implementation.
   `ImageData`, draws a UI-only checkerboard behind transparent document pixels,
   scales with image smoothing disabled, and overlays selection and internal
   grid previews. It routes pointer down, move, end, cancel, and lost-capture
-  events through `clientToDocumentPixel`.
+  events through `clientToDocumentPixel`; lost capture finalizes a stroke with
+  the last known document pixel instead of rolling back a visible preview.
 - `src/editor/sampleDocument.ts` provides a deterministic 32x32 sample document
   until new/open document flows exist.
 - `src/App.tsx` owns the current `EditorState`, applies direct UI-only updates

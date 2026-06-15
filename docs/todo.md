@@ -58,6 +58,10 @@ Short-lived task queue. Promote durable roadmap changes to `docs/plan.md`.
   to captured keydown plus browser history `beforeinput` handling.
 - 2026-06-15: `npm run build` passes after moving undo/redo shortcuts to
   captured keydown plus browser history `beforeinput` handling.
+- 2026-06-15: `npm run test -- --run` passes after stabilizing stroke commit
+  against the base document and finalizing lost pointer capture as stroke end.
+- 2026-06-15: `npm run build` passes after stabilizing stroke commit against
+  the base document and finalizing lost pointer capture as stroke end.
 
 ## Known Validation Gaps
 

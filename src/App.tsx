@@ -936,7 +936,7 @@ function commitPixelToolStroke(
 
   const transition = execute(
     editorState.history,
-    editorState.document,
+    stroke.baseDocument,
     createPixelPatchCommand(stroke.label, patch),
   );
 
