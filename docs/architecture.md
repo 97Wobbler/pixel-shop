@@ -91,7 +91,8 @@ the intended direction for implementation.
   and toggling pixel layer visibility.
 - `src/editor/stroke.ts` defines hard-pixel stroke interpolation for continuous
   pencil and eraser drags, deduplicating document pixels while preserving path
-  order.
+  order. It also provides the coordinate update helper that switches pixel
+  strokes between freehand paths and Shift-constrained straight-line drags.
 - `src/editor/zoom.ts` defines the supported zoom levels and wheel-step helper
   used by both the selector and stage wheel input.
 - `src/editor/exportImage.ts` defines the implemented local image export helper
@@ -109,7 +110,8 @@ the intended direction for implementation.
   until new/open document flows exist.
 - `src/App.tsx` owns the current `EditorState`, applies direct UI-only updates
   for available tool, zoom, grid, selection-preview, active-layer selection, and
-  current-color controls, routes undo/redo through `src/editor/history.ts`, uses
+  current-color controls, routes toolbar and Ctrl/Cmd+Z or
+  Ctrl/Cmd+Shift+Z undo/redo through `src/editor/history.ts`, uses
   `sampleDocumentColor` for the eyedropper, and routes pencil, eraser, bucket,
   add-layer, delete-layer, and visibility mutations through history-backed
   commands. It also owns local PNG file actions: selected PNG files are decoded
@@ -134,8 +136,9 @@ the intended direction for implementation.
   layers, checkerboard transparency, zoom, pan, and optional pixel grid.
 - Tool engine: implemented helper path covers canvas coordinate conversion,
   continuous hard-pixel pencil and eraser strokes, rendered-color eyedropper
-  sampling, active-layer paint-bucket flood fill, and current-color updates from
-  the color input or used-color swatches. Mixing eyedropper, rectangular
+  sampling, active-layer paint-bucket flood fill, Shift-constrained straight-line
+  pixel strokes, and current-color updates from the color input or used-color
+  swatches. Mixing eyedropper, rectangular
   selection, magic-wand selection, move, copy, paste, invert selection, expand
   selection, and contract selection remain pending.
 - Command history: implemented in `src/editor/history.ts` as a generic command

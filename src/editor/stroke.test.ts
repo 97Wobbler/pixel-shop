@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createHardPixelStrokePath } from "./stroke";
+import { createHardPixelStrokePath, updateStrokeCoordinates } from "./stroke";
 
 describe("createHardPixelStrokePath", () => {
   it("interpolates horizontal document pixels", () => {
@@ -72,6 +72,45 @@ describe("createHardPixelStrokePath", () => {
       { x: 1, y: 0 },
       { x: 2, y: 0 },
       { x: 3, y: 0 },
+    ]);
+  });
+});
+
+describe("updateStrokeCoordinates", () => {
+  it("appends freehand coordinates", () => {
+    expect(updateStrokeCoordinates([
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+    ], { x: 3, y: 2 })).toEqual([
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+      { x: 3, y: 2 },
+    ]);
+  });
+
+  it("keeps duplicate freehand coordinates unchanged", () => {
+    const coordinates = [{ x: 1, y: 1 }];
+
+    expect(updateStrokeCoordinates(coordinates, { x: 1, y: 1 })).toBe(coordinates);
+  });
+
+  it("replaces a freehand path with a straight start and end coordinate", () => {
+    expect(updateStrokeCoordinates([
+      { x: 1, y: 1 },
+      { x: 2, y: 4 },
+      { x: 5, y: 5 },
+    ], { x: 8, y: 2 }, { straightLine: true })).toEqual([
+      { x: 1, y: 1 },
+      { x: 8, y: 2 },
+    ]);
+  });
+
+  it("keeps a straight stroke as one coordinate when the endpoint is the start", () => {
+    expect(updateStrokeCoordinates([
+      { x: 4, y: 4 },
+      { x: 8, y: 8 },
+    ], { x: 4, y: 4 }, { straightLine: true })).toEqual([
+      { x: 4, y: 4 },
     ]);
   });
 });

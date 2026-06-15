@@ -21,6 +21,8 @@ Short-lived task queue. Promote durable roadmap changes to `docs/plan.md`.
 - [x] Add visible current color control and used-color swatch selection.
 - [x] Move transparency checkerboard inside the canvas and adjust grid/stage
   styling so bucket fills do not appear to leave an unfilled border.
+- [x] Add Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo/redo shortcuts.
+- [x] Add Shift-drag straight-line strokes for pixel stroke tools.
 
 ## Next Short Queue
 
@@ -48,6 +50,10 @@ Short-lived task queue. Promote durable roadmap changes to `docs/plan.md`.
   server check during the usability-feedback tranche.
 - 2026-06-15: `http://127.0.0.1:5175/` is served by this repository's Vite
   process and returned `200 OK` after the usability-feedback tranche.
+- 2026-06-15: `npm run test -- --run` passes after adding undo/redo keyboard
+  shortcuts and Shift-drag straight-line stroke support.
+- 2026-06-15: `npm run build` passes after adding undo/redo keyboard shortcuts
+  and Shift-drag straight-line stroke support.
 
 ## Known Validation Gaps
 

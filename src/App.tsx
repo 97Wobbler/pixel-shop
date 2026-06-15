@@ -2,6 +2,7 @@ import {
   type ChangeEvent,
   type PointerEvent,
   type WheelEvent,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -52,7 +53,11 @@ import {
   type Rgba,
 } from "./editor/pixelCommands";
 import { createInitialEditorState, type EditorState } from "./editor/state";
-import { createHardPixelStrokePath, type StrokeCoordinate } from "./editor/stroke";
+import {
+  createHardPixelStrokePath,
+  updateStrokeCoordinates,
+  type StrokeCoordinate,
+} from "./editor/stroke";
 import { SUPPORTED_ZOOM_LEVELS, stepZoomByWheelDelta } from "./editor/zoom";
 
 const tools: Array<{ id: ToolId; label: string; icon: typeof Pencil; available: boolean }> = [
@@ -266,6 +271,37 @@ function App() {
     });
   }
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (isEditableShortcutTarget(event.target)) {
+        return;
+      }
+
+      const isUndoShortcut = (event.metaKey || event.ctrlKey)
+        && !event.altKey
+        && event.key.toLowerCase() === "z";
+
+      if (!isUndoShortcut) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (event.shiftKey) {
+        handleRedo();
+        return;
+      }
+
+      handleUndo();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   function handleCanvasPointerDown(
     pixel: StrokeCoordinate,
     event: PointerEvent<HTMLCanvasElement>,
@@ -327,7 +363,7 @@ function App() {
       return;
     }
 
-    const nextStroke = appendPixelToolStrokeCoordinate(stroke, pixel);
+    const nextStroke = updatePixelToolStrokeCoordinate(stroke, pixel, event.shiftKey);
 
     if (nextStroke === stroke) {
       return;
@@ -347,7 +383,9 @@ function App() {
       return;
     }
 
-    const finishedStroke = pixel === null ? stroke : appendPixelToolStrokeCoordinate(stroke, pixel);
+    const finishedStroke = pixel === null
+      ? stroke
+      : updatePixelToolStrokeCoordinate(stroke, pixel, event.shiftKey);
 
     activePixelToolStrokeRef.current = null;
     updateEditorState((current) => commitPixelToolStroke(current, finishedStroke));
@@ -494,7 +532,7 @@ function App() {
             <button
               className="tool-option"
               type="button"
-              title="Undo"
+              title="Undo (Ctrl/Cmd+Z)"
               aria-label="Undo"
               disabled={!hasUndo}
               onClick={handleUndo}
@@ -504,7 +542,7 @@ function App() {
             <button
               className="tool-option"
               type="button"
-              title="Redo"
+              title="Redo (Ctrl/Cmd+Shift+Z)"
               aria-label="Redo"
               disabled={!hasRedo}
               onClick={handleRedo}
@@ -742,6 +780,17 @@ function isToolAvailable(toolId: ToolId): boolean {
   return tools.some((tool) => tool.id === toolId && tool.available);
 }
 
+function isEditableShortcutTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return target.isContentEditable
+    || target instanceof HTMLInputElement
+    || target instanceof HTMLSelectElement
+    || target instanceof HTMLTextAreaElement;
+}
+
 function applyCurrentColor(
   editorState: EditorState,
   nextColor: EditorState["currentColor"],
@@ -764,23 +813,22 @@ function applyCurrentColor(
   };
 }
 
-function appendPixelToolStrokeCoordinate(
+function updatePixelToolStrokeCoordinate(
   stroke: ActivePixelToolStroke,
   coordinate: StrokeCoordinate,
+  straightLine: boolean,
 ): ActivePixelToolStroke {
-  const previousCoordinate = stroke.coordinates.at(-1);
+  const nextCoordinates = updateStrokeCoordinates(stroke.coordinates, coordinate, {
+    straightLine,
+  });
 
-  if (
-    previousCoordinate !== undefined
-    && previousCoordinate.x === coordinate.x
-    && previousCoordinate.y === coordinate.y
-  ) {
+  if (nextCoordinates === stroke.coordinates) {
     return stroke;
   }
 
   return {
     ...stroke,
-    coordinates: [...stroke.coordinates, coordinate],
+    coordinates: nextCoordinates,
   };
 }
 
