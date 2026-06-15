@@ -54,6 +54,10 @@ Short-lived task queue. Promote durable roadmap changes to `docs/plan.md`.
   shortcuts and Shift-drag straight-line stroke support.
 - 2026-06-15: `npm run build` passes after adding undo/redo keyboard shortcuts
   and Shift-drag straight-line stroke support.
+- 2026-06-15: `npm run test -- --run` passes after moving undo/redo shortcuts
+  to captured keydown plus browser history `beforeinput` handling.
+- 2026-06-15: `npm run build` passes after moving undo/redo shortcuts to
+  captured keydown plus browser history `beforeinput` handling.
 
 ## Known Validation Gaps
 

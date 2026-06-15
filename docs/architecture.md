@@ -110,13 +110,14 @@ the intended direction for implementation.
   until new/open document flows exist.
 - `src/App.tsx` owns the current `EditorState`, applies direct UI-only updates
   for available tool, zoom, grid, selection-preview, active-layer selection, and
-  current-color controls, routes toolbar and Ctrl/Cmd+Z or
+  current-color controls, routes toolbar and captured Ctrl/Cmd+Z or
   Ctrl/Cmd+Shift+Z undo/redo through `src/editor/history.ts`, uses
   `sampleDocumentColor` for the eyedropper, and routes pencil, eraser, bucket,
   add-layer, delete-layer, and visibility mutations through history-backed
-  commands. It also owns local PNG file actions: selected PNG files are decoded
-  to `ImageData` and passed to `importImageData`, while PNG downloads are created
-  through `exportDocumentImage`.
+  commands. It also catches browser `beforeinput` history undo/redo events for
+  the editor surface. It owns local PNG file actions: selected PNG files are
+  decoded to `ImageData` and passed to `importImageData`, while PNG downloads
+  are created through `exportDocumentImage`.
 - Selection and move tools remain pending and are disabled in the left tool rail
   instead of acting like active no-op tools. Implemented layer basics are add,
   active-layer selection, delete active layer, and show/hide. Layer rename,

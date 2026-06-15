@@ -40,6 +40,7 @@ import { exportDocumentImage } from "./editor/exportImage";
 import { createActiveLayerFloodFillPatch } from "./editor/floodFill";
 import { canRedo, canUndo, execute, redo, undo } from "./editor/history";
 import { importImageData } from "./editor/importImage";
+import { getEditorKeyboardShortcut, type EditorKeyboardShortcut } from "./editor/keyboardShortcuts";
 import {
   createBlankPixelLayerCommand,
   createDeleteActivePixelLayerCommand,
@@ -272,22 +273,26 @@ function App() {
   }
 
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (isEditableShortcutTarget(event.target)) {
-        return;
+    let lastKeyboardShortcut: { readonly shortcut: EditorKeyboardShortcut; readonly time: number }
+      | null = null;
+
+    function markKeyboardShortcutHandled(shortcut: EditorKeyboardShortcut): void {
+      lastKeyboardShortcut = {
+        shortcut,
+        time: window.performance.now(),
+      };
+    }
+
+    function wasShortcutJustHandled(shortcut: EditorKeyboardShortcut): boolean {
+      if (lastKeyboardShortcut === null || lastKeyboardShortcut.shortcut !== shortcut) {
+        return false;
       }
 
-      const isUndoShortcut = (event.metaKey || event.ctrlKey)
-        && !event.altKey
-        && event.key.toLowerCase() === "z";
+      return window.performance.now() - lastKeyboardShortcut.time < 100;
+    }
 
-      if (!isUndoShortcut) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (event.shiftKey) {
+    function runHistoryShortcut(shortcut: EditorKeyboardShortcut): void {
+      if (shortcut === "redo") {
         handleRedo();
         return;
       }
@@ -295,10 +300,50 @@ function App() {
       handleUndo();
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (isTextEditingShortcutTarget(event.target)) {
+        return;
+      }
+
+      const shortcut = getEditorKeyboardShortcut(event);
+
+      if (shortcut === null) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      markKeyboardShortcutHandled(shortcut);
+      runHistoryShortcut(shortcut);
+    }
+
+    function handleBeforeInput(event: InputEvent): void {
+      if (isTextEditingShortcutTarget(event.target)) {
+        return;
+      }
+
+      const shortcut = getHistoryShortcutFromBeforeInput(event);
+
+      if (shortcut === null) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (wasShortcutJustHandled(shortcut)) {
+        return;
+      }
+
+      runHistoryShortcut(shortcut);
+    }
+
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    window.addEventListener("beforeinput", handleBeforeInput, { capture: true });
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, { capture: true });
+      window.removeEventListener("beforeinput", handleBeforeInput, { capture: true });
     };
   }, []);
 
@@ -780,15 +825,45 @@ function isToolAvailable(toolId: ToolId): boolean {
   return tools.some((tool) => tool.id === toolId && tool.available);
 }
 
-function isEditableShortcutTarget(target: EventTarget | null): boolean {
+function getHistoryShortcutFromBeforeInput(event: InputEvent): EditorKeyboardShortcut | null {
+  if (event.inputType === "historyUndo") {
+    return "undo";
+  }
+
+  if (event.inputType === "historyRedo") {
+    return "redo";
+  }
+
+  return null;
+}
+
+function isTextEditingShortcutTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
 
-  return target.isContentEditable
-    || target instanceof HTMLInputElement
-    || target instanceof HTMLSelectElement
-    || target instanceof HTMLTextAreaElement;
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement) {
+    return true;
+  }
+
+  if (!(target instanceof HTMLInputElement)) {
+    return false;
+  }
+
+  return isTextEditingInputType(target.type);
+}
+
+function isTextEditingInputType(type: string): boolean {
+  return [
+    "",
+    "email",
+    "number",
+    "password",
+    "search",
+    "tel",
+    "text",
+    "url",
+  ].includes(type);
 }
 
 function applyCurrentColor(
